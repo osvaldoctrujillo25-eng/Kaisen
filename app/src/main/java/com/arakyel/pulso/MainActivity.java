@@ -73,7 +73,6 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -188,12 +187,7 @@ public class MainActivity extends Activity {
                         && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
                 } else if (!notificationsAllowed()) {
-                    try {
-                        Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
-                        startActivity(i);
-                    } catch (Exception ignored) {
-                    }
+                    openNotifSettings();
                 } else {
                     notifyPermission(true);
                 }
@@ -365,13 +359,18 @@ public class MainActivity extends Activity {
         if (web != null) web.saveState(outState);
     }
 
+    /** Atrás: primero cierra la ventana abierta en la app, luego vuelve a la sección anterior. */
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
+        if (web == null) {
             super.onBackPressed();
+            return;
         }
+        web.evaluateJavascript("window.kzBack?kzBack():false", r -> {
+            if ("true".equals(r)) return;
+            if (web != null && web.canGoBack()) web.goBack();
+            else finish();
+        });
     }
 
     @Override

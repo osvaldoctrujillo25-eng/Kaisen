@@ -10,8 +10,8 @@ android {
         applicationId 'com.arakyel.pulso'
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
     }
 
     // Llave fija: el SHA-1 no cambia entre compilaciones (necesario para iniciar sesión con Google).

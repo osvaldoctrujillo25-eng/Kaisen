@@ -51,7 +51,7 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setColor(0xFFE50914)
+                .setColor(0xFFDC2626)
                 .setAutoCancel(true)
                 .setContentIntent(pi);
         if (Build.VERSION.SDK_INT < 26) {
