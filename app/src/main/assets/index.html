@@ -435,7 +435,7 @@ function idx(){
   return _idx={v:DV,water,wk,meals,first};
 }
 const group=id=>S.settings.groups.find(g=>g.id===id);
-const gname=id=>group(id)?.name||'Grupo eliminado';
+const gname=id=>group(id)?.name||(id==='libre'?'Entreno libre':'Grupo eliminado');
 const gcolor=id=>group(id)?.color||'#888';
 const isSkip=k=>S.skips.includes(k);
 const routineOf=id=>group(id)?.routine||[];
@@ -1143,8 +1143,10 @@ function widgetPull(){
   let n=0;const okD=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d),okT=t=>typeof t==='string'&&/^\d{2}:\d{2}$/.test(t);
   list.forEach(e=>{if(!e||!okD(e.date)||!okT(e.time)||!e.id)return;
     if(e.t==='w'&&num(e.ml)>0&&!S.water.some(w=>w.id===e.id)){S.water.push({id:e.id,date:e.date,time:e.time,ml:Math.round(num(e.ml))});n++}
-    else if(e.t==='m'&&!S.meals.some(m=>m.id===e.id)){S.meals.push({id:e.id,date:e.date,time:e.time,note:''});n++}});
-  if(n){commit();toast(n===1?'1 registro añadido desde el widget':n+' registros añadidos desde el widget')}
+    else if(e.t==='m'&&!S.meals.some(m=>m.id===e.id)){S.meals.push({id:e.id,date:e.date,time:e.time,note:''});n++}
+    else if(e.t==='k'&&!S.workouts.some(w=>w.id===e.id)){const pl=plannedFor(e.date);S.skips=S.skips.filter(d=>d!==e.date);
+      S.workouts.push({id:e.id,date:e.date,group:pl||'libre',exercises:pl?routineOf(pl).map(x=>({...x})):[],unit:S.settings.unit,duration:0,notes:'',quick:true});n++}});
+  if(n){commit();toast(n===1?'1 registro añadido desde el launcher':n+' registros añadidos desde el launcher')}
 }
 
 /* ---- Deslizar a los lados para cambiar de sección ---- */

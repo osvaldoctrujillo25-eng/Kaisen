@@ -126,14 +126,15 @@ final class WidgetData {
         }
     }
 
-    static void addWater(Context c, int ml) {
-        if (ml <= 0) return;
+    static String addWater(Context c, int ml) {
+        if (ml <= 0) return "";
+        String id = "wg" + System.currentTimeMillis();
         rollDay(c).apply();
         prefs(c).edit().putInt("water", water(c) + ml).apply();
         try {
             JSONObject e = new JSONObject();
             e.put("t", "w");
-            e.put("id", "wg" + System.currentTimeMillis());
+            e.put("id", id);
             e.put("date", today());
             e.put("time", nowTime());
             e.put("ml", ml);
@@ -141,6 +142,7 @@ final class WidgetData {
         } catch (Exception ignored) {
         }
         updateAll(c);
+        return id;
     }
 
     /** Registra una comida a la hora actual y devuelve la franja ("d", "a" o "c"). */
@@ -160,6 +162,81 @@ final class WidgetData {
         }
         updateAll(c);
         return slot;
+    }
+
+    /** Hora con la que se anota una comida de la franja pedida: la actual si coincide, o una típica. */
+    private static String timeForSlot(String slot) {
+        if (slot.equals(slotNow())) return nowTime();
+        return "d".equals(slot) ? "08:00" : "a".equals(slot) ? "13:00" : "19:00";
+    }
+
+    /** Registra una comida en la franja indicada ("d", "a" o "c") y devuelve el id del registro. */
+    static String addMealSlot(Context c, String slot) {
+        if (!"d".equals(slot) && !"a".equals(slot) && !"c".equals(slot)) return "";
+        String id = "mg" + System.currentTimeMillis();
+        rollDay(c).apply();
+        prefs(c).edit().putInt("m_" + slot, meals(c, slot) + 1).apply();
+        try {
+            JSONObject e = new JSONObject();
+            e.put("t", "m");
+            e.put("id", id);
+            e.put("date", today());
+            e.put("time", timeForSlot(slot));
+            e.put("slot", slot);
+            addPending(c, e);
+        } catch (Exception ignored) {
+        }
+        updateAll(c);
+        return id;
+    }
+
+    /** Marca que hoy se entrenó. Kaizen lo convierte en una sesión rápida la próxima vez que se abre. */
+    static String addWorkout(Context c) {
+        String id = "kg" + System.currentTimeMillis();
+        try {
+            JSONObject e = new JSONObject();
+            e.put("t", "k");
+            e.put("id", id);
+            e.put("date", today());
+            e.put("time", nowTime());
+            addPending(c, e);
+        } catch (Exception ignored) {
+        }
+        return id;
+    }
+
+    /** Lo registrado que Kaizen aún no ha incorporado (no lo borra). */
+    static String peekPending(Context c) {
+        return prefs(c).getString("pending", "[]");
+    }
+
+    /** Quita un registro que sigue pendiente. Devuelve false si Kaizen ya lo incorporó. */
+    static boolean undo(Context c, String id) {
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString("pending", "[]"));
+            JSONArray out = new JSONArray();
+            JSONObject hit = null;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject e = a.getJSONObject(i);
+                if (hit == null && id.equals(e.optString("id"))) hit = e;
+                else out.put(e);
+            }
+            if (hit == null) return false;
+            SharedPreferences.Editor ed = prefs(c).edit().putString("pending", out.toString());
+            if (today().equals(hit.optString("date"))) {
+                if ("w".equals(hit.optString("t"))) {
+                    ed.putInt("water", Math.max(0, prefs(c).getInt("water", 0) - hit.optInt("ml", 0)));
+                } else if ("m".equals(hit.optString("t"))) {
+                    String k = "m_" + hit.optString("slot", "d");
+                    ed.putInt(k, Math.max(0, prefs(c).getInt(k, 0) - 1));
+                }
+            }
+            ed.apply();
+            updateAll(c);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** Entrega a la app lo registrado desde los widgets y lo borra de aquí. */
