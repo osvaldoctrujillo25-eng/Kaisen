@@ -109,17 +109,44 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #mic.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 #vt{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 76px);transform:translate(-50%,10px);max-width:84%;background:var(--btnbg);color:var(--btnfg);font-size:14px;line-height:1.3;padding:10px 16px;border-radius:18px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40}
 #vt.on{opacity:1;transform:translate(-50%,0)}
+#rem{width:100%;height:100%;display:flex;flex-direction:column;min-height:0;padding-right:40px}
+.r-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;height:26px;flex:none}
+.r-head b{color:var(--fg);font-weight:400;letter-spacing:1px}
+.r-add{width:26px;height:26px;border:1px solid var(--line);border-radius:50%;font-size:17px;line-height:1;color:var(--fg);display:flex;align-items:center;justify-content:center;flex:none;letter-spacing:0}
+.r-chips{display:flex;gap:6px;margin:6px 0 2px;flex:none}
+.r-chips button{height:28px;min-width:28px;padding:0 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--dim);display:flex;align-items:center;justify-content:center}
+.r-chips button.on{background:var(--btnbg);color:var(--btnfg);border-color:var(--btnbg)}
+.ri{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.r-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.r-list::-webkit-scrollbar{display:none}
+.r-g{font-size:11px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;padding:8px 0 2px}
+.r-row{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}
+.r-chk{width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;flex:none;color:var(--fg);padding:0}
+.r-row.dn{color:var(--dim)}
+.r-row.dn .r-chk{background:var(--dim);border-color:var(--dim)}
+.r-row.dn .r-t{text-decoration:line-through}
+.r-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-m{flex:none;color:var(--dim);font-size:12px;display:flex;align-items:center;gap:5px}
+.r-empty{color:var(--dim);font-size:14px;line-height:1.45;padding-top:10px}
+.r-dt{display:flex;gap:8px}
+.r-dt input{flex:1;min-width:0}
+.r-q{display:flex;gap:8px;margin:0 0 12px}
+.r-cats{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.r-cats button{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px}
+.r-cats button.on{background:var(--btnbg);color:var(--btnfg);border-color:var(--btnbg)}
+[data-theme=night],[data-theme=kaizen]{color-scheme:dark}
 #ctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <main id="home">
-  <section id="pager" aria-label="Reloj y estadísticas">
+  <section id="pager" aria-label="Recordatorios, reloj y estadísticas">
     <div id="pages">
+      <div class="pg st"><div id="rem"></div></div>
       <div class="pg"><div id="center"><div id="date"></div><div id="clock">00:00</div><button id="phrase"></button></div></div>
       <div class="pg st"><div id="stats"></div></div>
       <div class="pg st"><div id="usage"></div></div>
       <div class="pg st"><div id="quick"></div></div>
     </div>
-    <div id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+    <div id="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
   </section>
   <div id="favs"></div>
     <button id="mic" aria-label="Voz"></button>
@@ -250,7 +277,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       addNote:'Una página web no puede ver las apps instaladas: aquí agregas tus propios enlaces. Los enlaces de apps como Instagram o YouTube suelen abrir la app si la tienes.',
       stT:'Tiempo de pantalla de hoy',hours:'Horas',mins:'Minutos',
       stNote:'Una página web no puede leer el tiempo de pantalla del sistema. Cópialo de Ajustes > Bienestar digital. La app Android sí lo lee sola.',
-      phT:'Tu frase',phEx:'Escribe una frase',phEmpty:'Toca para escribir tu frase',phDef:'Un paso a la vez.',info:'Información de la app',unin:'Desinstalar',unfreq:'Quitar del inicio',langT:'Idioma',themeT:'Tema',fontT:'Tipografía',micT:'Voz',say:'Di qué app abrir',opening:'Abriendo {n}',nofound:'No encontré «{q}»',novoice:'Tu celular no tiene reconocimiento de voz',fSys:'Sistema',fCond:'Condensada',fSerif:'Serif',fMono:'Monoespaciada',fHand:'Manuscrita',fCas:'Casual',fJp:'Japonesa',thDay:'Día · gris papel',thNight:'Noche',thKz:'Kaizen · negro y rojo',thGr:'Gris mate · sin brillo',add:'Agregar acceso',close:'Cerrar',all:'Todos los accesos',kz:'Kaizen · hoy',usageT:'Tiempo de uso',todayW:'hoy',uperm:'Para mostrar tu tiempo de uso y poner en tu inicio las apps que más usas y las más recientes, Android pide acceso en "Acceso a uso". Solo se lee en tu celular.',ugrant:'Dar acceso',demoU:'Datos de ejemplo',logh:'Registro · hoy',bf:'Desayuno',ln:'Almuerzo',dn:'Cena',trained:'Entrené hoy',undo:'Deshacer',inkz:'Ya está en Kaizen: quítalo desde la app',demoQ:'Prueba en la web · en el celular se guarda en Kaizen',streak:'Racha',water:'Agua',meals:'Comidas',train:'Entreno',done:'Hecho',pend:'Pendiente',demo:'Datos de ejemplo · aquí irán los de Kaizen'},
+      phT:'Tu frase',phEx:'Escribe una frase',phEmpty:'Toca para escribir tu frase',phDef:'Un paso a la vez.',info:'Información de la app',unin:'Desinstalar',unfreq:'Quitar del inicio',langT:'Idioma',themeT:'Tema',fontT:'Tipografía',recT:'Apps recientes',recNone:'Aún no hay apps recientes',remT:'Recordatorios',remNew:'Nuevo recordatorio',remEdit:'Editar recordatorio',remWhat:'Asignación o tarea',remDate:'Fecha',remTime:'Hora',cuni:'Universidad',ctrab:'Trabajo',centr:'Entreno',ccasa:'Casa',cotro:'Otro',fAll:'Todos',gOver:'Atrasados',gToday:'Hoy',gTom:'Mañana',gNone:'Sin fecha',gDone:'Hechos',remEmpty:'Nada pendiente. Toca + o el círculo de abajo y di: “recuérdame entregar el informe mañana a las 3”.',remOk:'Guardado: {x}',remNo:'No entendí el recordatorio',sayRem:'Di tu recordatorio',remClear:'Borrar hechos',micT:'Voz',say:'Di qué app abrir',opening:'Abriendo {n}',nofound:'No encontré «{q}»',novoice:'Tu celular no tiene reconocimiento de voz',fSys:'Sistema',fCond:'Condensada',fSerif:'Serif',fMono:'Monoespaciada',fHand:'Manuscrita',fCas:'Casual',fJp:'Japonesa',thDay:'Día · gris papel',thNight:'Noche',thKz:'Kaizen · negro y rojo',thGr:'Gris mate · sin brillo',add:'Agregar acceso',close:'Cerrar',all:'Todos los accesos',kz:'Kaizen · hoy',usageT:'Tiempo de uso',todayW:'hoy',uperm:'Para mostrar tu tiempo de uso y poner en tu inicio las apps que más usas y las más recientes, Android pide acceso en "Acceso a uso". Solo se lee en tu celular.',ugrant:'Dar acceso',demoU:'Datos de ejemplo',logh:'Registro · hoy',bf:'Desayuno',ln:'Almuerzo',dn:'Cena',trained:'Entrené hoy',undo:'Deshacer',inkz:'Ya está en Kaizen: quítalo desde la app',demoQ:'Prueba en la web · en el celular se guarda en Kaizen',streak:'Racha',water:'Agua',meals:'Comidas',train:'Entreno',done:'Hecho',pend:'Pendiente',demo:'Datos de ejemplo · aquí irán los de Kaizen'},
     en:{code:'EN',more:'⌃ All apps',st:'Screen time',stNone:'Log today',h:'h',min:'min',search:'Search',
       empty:'No results. Use + to add a shortcut.',
       hint:'Swipe up or turn the wheel to see all shortcuts. Press and hold one to pin it here.',
@@ -259,7 +286,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       addNote:"A web page can't see your installed apps, so you add your own links. Links for apps like Instagram or YouTube often open the app if you have it.",
       stT:"Today's screen time",hours:'Hours',mins:'Minutes',
       stNote:"A web page can't read your phone's screen time. Copy it from Settings > Digital Wellbeing. The Android app can read it by itself.",
-      phT:'Your phrase',phEx:'Write a phrase',phEmpty:'Tap to write your phrase',phDef:'One step at a time.',info:'App info',unin:'Uninstall',unfreq:'Remove from home',langT:'Language',themeT:'Theme',fontT:'Typeface',micT:'Voice',say:'Say which app to open',opening:'Opening {n}',nofound:'Could not find “{q}”',novoice:'Voice recognition is not available on this phone',fSys:'System',fCond:'Condensed',fSerif:'Serif',fMono:'Monospaced',fHand:'Handwritten',fCas:'Casual',fJp:'Japanese',thDay:'Day · paper gray',thNight:'Night',thKz:'Kaizen · black and red',thGr:'Matte gray · no shine',add:'Add shortcut',close:'Close',all:'All shortcuts',kz:'Kaizen · today',usageT:'Screen time',todayW:'today',uperm:'To show your screen time and fill your home with your most used and most recent apps, Android asks you to allow "Usage access". It is only read on your phone.',ugrant:'Allow access',demoU:'Sample data',logh:'Log · today',bf:'Breakfast',ln:'Lunch',dn:'Dinner',trained:'I trained today',undo:'Undo',inkz:'Already in Kaizen: remove it from the app',demoQ:'Web preview · on the phone it is saved in Kaizen',streak:'Streak',water:'Water',meals:'Meals',train:'Workout',done:'Done',pend:'Pending',demo:'Sample data · Kaizen data will go here'},
+      phT:'Your phrase',phEx:'Write a phrase',phEmpty:'Tap to write your phrase',phDef:'One step at a time.',info:'App info',unin:'Uninstall',unfreq:'Remove from home',langT:'Language',themeT:'Theme',fontT:'Typeface',recT:'Recent apps',recNone:'No recent apps yet',remT:'Reminders',remNew:'New reminder',remEdit:'Edit reminder',remWhat:'Assignment or task',remDate:'Date',remTime:'Time',cuni:'University',ctrab:'Work',centr:'Workout',ccasa:'Home',cotro:'Other',fAll:'All',gOver:'Overdue',gToday:'Today',gTom:'Tomorrow',gNone:'No date',gDone:'Done',remEmpty:'Nothing pending. Tap + or the circle below and say: “remind me to hand in the report tomorrow at 3 pm”.',remOk:'Saved: {x}',remNo:'I did not catch the reminder',sayRem:'Say your reminder',remClear:'Clear done',micT:'Voice',say:'Say which app to open',opening:'Opening {n}',nofound:'Could not find “{q}”',novoice:'Voice recognition is not available on this phone',fSys:'System',fCond:'Condensed',fSerif:'Serif',fMono:'Monospaced',fHand:'Handwritten',fCas:'Casual',fJp:'Japanese',thDay:'Day · paper gray',thNight:'Night',thKz:'Kaizen · black and red',thGr:'Matte gray · no shine',add:'Add shortcut',close:'Close',all:'All shortcuts',kz:'Kaizen · today',usageT:'Screen time',todayW:'today',uperm:'To show your screen time and fill your home with your most used and most recent apps, Android asks you to allow "Usage access". It is only read on your phone.',ugrant:'Allow access',demoU:'Sample data',logh:'Log · today',bf:'Breakfast',ln:'Lunch',dn:'Dinner',trained:'I trained today',undo:'Undo',inkz:'Already in Kaizen: remove it from the app',demoQ:'Web preview · on the phone it is saved in Kaizen',streak:'Streak',water:'Water',meals:'Meals',train:'Workout',done:'Done',pend:'Pending',demo:'Sample data · Kaizen data will go here'},
     ru:{code:'RU',more:'⌃ Все приложения',st:'Экранное время',stNone:'Записать',h:'ч',min:'мин',search:'Поиск',
       empty:'Ничего не найдено. Нажмите +, чтобы добавить ссылку.',
       hint:'Проведите вверх или покрутите колесо, чтобы увидеть все ссылки. Удерживайте ссылку, чтобы закрепить её здесь.',
@@ -268,7 +295,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       addNote:'Веб-страница не видит установленные приложения, поэтому вы добавляете свои ссылки. Ссылки на приложения вроде Instagram или YouTube часто открывают приложение, если оно установлено.',
       stT:'Экранное время сегодня',hours:'Часы',mins:'Минуты',
       stNote:'Веб-страница не может прочитать экранное время телефона. Скопируйте его из «Настройки > Цифровое благополучие». Приложение для Android прочитает его само.',
-      phT:'Ваша фраза',phEx:'Напишите фразу',phEmpty:'Нажмите, чтобы написать фразу',phDef:'Шаг за шагом.',info:'О приложении',unin:'Удалить',unfreq:'Убрать с главного',langT:'Язык',themeT:'Тема',fontT:'Шрифт',micT:'Голос',say:'Скажите, какое приложение открыть',opening:'Открываю {n}',nofound:'Не нашёл «{q}»',novoice:'На этом телефоне нет распознавания речи',fSys:'Системный',fCond:'Узкий',fSerif:'С засечками',fMono:'Моноширинный',fHand:'Рукописный',fCas:'Неформальный',fJp:'Японский',thDay:'День · серая бумага',thNight:'Ночь',thKz:'Kaizen · чёрный и красный',thGr:'Матовый серый · без блеска',add:'Добавить ссылку',close:'Закрыть',all:'Все ссылки',kz:'Kaizen · сегодня',usageT:'Время в приложениях',todayW:'сегодня',uperm:'Чтобы показывать время использования и ставить на главный экран самые частые и недавние приложения, Android просит дать доступ «Доступ к данным об использовании». Данные читаются только на телефоне.',ugrant:'Дать доступ',demoU:'Пример данных',logh:'Отметки · сегодня',bf:'Завтрак',ln:'Обед',dn:'Ужин',trained:'Я потренировался',undo:'Отменить',inkz:'Уже в Kaizen: удалите в приложении',demoQ:'Пример в вебе · на телефоне сохраняется в Kaizen',streak:'Серия',water:'Вода',meals:'Еда',train:'Тренировка',done:'Готово',pend:'Ожидает',demo:'Пример данных · здесь будут данные Kaizen'}
+      phT:'Ваша фраза',phEx:'Напишите фразу',phEmpty:'Нажмите, чтобы написать фразу',phDef:'Шаг за шагом.',info:'О приложении',unin:'Удалить',unfreq:'Убрать с главного',langT:'Язык',themeT:'Тема',fontT:'Шрифт',recT:'Недавние приложения',recNone:'Пока нет недавних приложений',remT:'Напоминания',remNew:'Новое напоминание',remEdit:'Изменить напоминание',remWhat:'Задание или дело',remDate:'Дата',remTime:'Время',cuni:'Университет',ctrab:'Работа',centr:'Тренировка',ccasa:'Дом',cotro:'Другое',fAll:'Все',gOver:'Просрочено',gToday:'Сегодня',gTom:'Завтра',gNone:'Без даты',gDone:'Готово',remEmpty:'Ничего нет. Нажмите + или круг внизу и скажите: «напомни сдать отчёт завтра в 15:00».',remOk:'Сохранено: {x}',remNo:'Не понял напоминание',sayRem:'Скажите напоминание',remClear:'Убрать готовые',micT:'Голос',say:'Скажите, какое приложение открыть',opening:'Открываю {n}',nofound:'Не нашёл «{q}»',novoice:'На этом телефоне нет распознавания речи',fSys:'Системный',fCond:'Узкий',fSerif:'С засечками',fMono:'Моноширинный',fHand:'Рукописный',fCas:'Неформальный',fJp:'Японский',thDay:'День · серая бумага',thNight:'Ночь',thKz:'Kaizen · чёрный и красный',thGr:'Матовый серый · без блеска',add:'Добавить ссылку',close:'Закрыть',all:'Все ссылки',kz:'Kaizen · сегодня',usageT:'Время в приложениях',todayW:'сегодня',uperm:'Чтобы показывать время использования и ставить на главный экран самые частые и недавние приложения, Android просит дать доступ «Доступ к данным об использовании». Данные читаются только на телефоне.',ugrant:'Дать доступ',demoU:'Пример данных',logh:'Отметки · сегодня',bf:'Завтрак',ln:'Обед',dn:'Ужин',trained:'Я потренировался',undo:'Отменить',inkz:'Уже в Kaizen: удалите в приложении',demoQ:'Пример в вебе · на телефоне сохраняется в Kaizen',streak:'Серия',water:'Вода',meals:'Еда',train:'Тренировка',done:'Готово',pend:'Ожидает',demo:'Пример данных · здесь будут данные Kaizen'}
   };
   var lang='es';try{var l0=localStorage.getItem(LANGK);if(T[l0])lang=l0;}catch(e){}
   function t(k){return T[lang][k];}
@@ -599,7 +626,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   $('list').addEventListener('touchstart',function(){userScroll=true;clearTimeout(usT);},{passive:true});
   $('list').addEventListener('touchend',function(){clearTimeout(usT);usT=setTimeout(function(){userScroll=false;},900);},{passive:true});
   $('list').addEventListener('scroll',function(){requestAnimationFrame(function(){if(userScroll)syncFromList();applyPull();});},{passive:true});
-  window.addEventListener('resize',function(){setPad();applyPull();});
+  window.addEventListener('resize',function(){setPad();applyPull();if(typeof placeDots==='function')placeDots();});
 
   /* ---- Hoja inferior: menú y agregar ---- */
   function closeSheet(){$('sheet').classList.remove('open');}
@@ -759,7 +786,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   $('pages').addEventListener('scroll',function(){
     var pg=$('pages'),i=Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth));
     Array.prototype.forEach.call($('dots').children,function(d,k){d.classList.toggle('on',k===i);});
-    if(i===2)renderUsage();else if(i===3)renderQuick();
+    if(i===0)renderRem();else if(i===3)renderUsage();else if(i===4)renderQuick();
+    placeDots();
   },{passive:true});
 
 
@@ -859,7 +887,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     lastLog=null;clearTimeout(undoT);
     renderStats();renderQuick(ok?'':t('inkz'));
   }
-  function renderPages(force){if(force)usageAt=0;renderStats();renderUsage();renderQuick();}
+  function renderPages(force){if(force)usageAt=0;renderStats();renderUsage();renderQuick();renderRem();}
   $('quick').addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('button'):null;if(!b||b.disabled)return;
     if(b.id==='qUndo')undoLog();
@@ -978,7 +1006,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     ['jp','fJp','"Noto Serif CJK JP","Noto Serif JP","Hiragino Mincho ProN","Yu Mincho","Noto Serif",serif']];
   function applyFont(){
     if(font==='sys')document.documentElement.removeAttribute('data-font');else document.documentElement.setAttribute('data-font',font);
-    $('font').setAttribute('aria-label',t('fontT'));$('mic').setAttribute('aria-label',t('micT'));
+    $('font').setAttribute('aria-label',t('fontT'));if(typeof placeDots==='function')placeDots();$('mic').setAttribute('aria-label',t('micT'));
     if(typeof wheelLayout==='function'){try{wheelLayout();}catch(e){}}
   }
   $('font').addEventListener('click',function(){
@@ -993,9 +1021,301 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $('sheet').classList.add('open');
   });
 
+  /* ---- Recordatorios: por fecha, hora y categoría; también por voz ---- */
+  var REMK='ml_rem_v1',REMF='ml_remf_v1',RCATS=['uni','trab','entr','casa','otro'];
+  var RICON={uni:'<path d="M3 9l9-4.500L21 9l-9 4.500z"/><path d="M7 11.500v4c0 1.200 2.200 2.500 5 2.500s5-1.300 5-2.500v-4"/><path d="M21 9v5"/>',
+    trab:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M9 7V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V7M3 12.500h18"/>',
+    entr:'<path d="M6.500 6.500v11M17.500 6.500v11M3.500 9v6M20.500 9v6M6.500 12h11"/>',
+    casa:'<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>',
+    otro:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8.500"/>'};
+  function rico(c){return '<svg class="ri" viewBox="0 0 24 24" aria-hidden="true">'+(RICON[c]||RICON.otro)+'</svg>';}
+  function cname(c){return t('c'+c);}
+  function remAll(){try{var a=JSON.parse(localStorage.getItem(REMK)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+  function remSave(a){try{localStorage.setItem(REMK,JSON.stringify(a));}catch(e){}}
+  function remFilter(){try{var f=localStorage.getItem(REMF);return RCATS.indexOf(f)>=0?f:'all';}catch(e){return 'all';}}
+  function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+  function fmtT(h){var p=h.split(':');return new Date(2000,0,1,+p[0],+p[1]).toLocaleTimeString(LOC[lang],{hour:'numeric',minute:'2-digit'});}
+  function dateLabel(d){
+    var now=new Date(),tk=dk(now);
+    if(d===tk)return t('gToday');
+    if(d===dk(addDays(now,1)))return t('gTom');
+    return new Date(d+'T12:00:00').toLocaleDateString(LOC[lang],{weekday:'short',day:'numeric',month:'short'});
+  }
+  function remWhen(r){var a=[];if(r.d)a.push(dateLabel(r.d).toLowerCase());if(r.h)a.push(fmtT(r.h));return a.join(' ');}
+  function remGroups(list){
+    var now=new Date(),tk=dk(now),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    var pend=list.filter(function(r){return !r.x;}).sort(function(a,b){
+      var ka=(a.d||'9999-99-99')+(a.h||'99:99'),kb=(b.d||'9999-99-99')+(b.h||'99:99');
+      return ka<kb?-1:ka>kb?1:(a.id<b.id?-1:1);});
+    var g=[],cur=null;
+    pend.forEach(function(r){
+      var key,lab;
+      if(r.d&&(r.d<tk||(r.d===tk&&r.h&&r.h<hm))){key='over';lab=t('gOver');}
+      else if(r.d){key=r.d;lab=dateLabel(r.d);}
+      else{key='none';lab=t('gNone');}
+      if(!cur||cur.k!==key){cur={k:key,l:lab,i:[]};g.push(cur);}
+      cur.i.push(r);
+    });
+    var done=list.filter(function(r){return r.x;}).sort(function(a,b){return (b.z||0)-(a.z||0);}).slice(0,8);
+    if(done.length)g.push({k:'done',l:t('gDone'),i:done});
+    return g;
+  }
+  function renderRem(){
+    var box=$('rem');if(!box)return;
+    var f=remFilter(),all=remAll(),list=f==='all'?all:all.filter(function(r){return r.c===f;});
+    var pend=all.filter(function(r){return !r.x;}).length;
+    var h='<div class="r-head"><span>'+t('remT')+(f!=='all'?' · <b>'+escU(cname(f))+'</b>':(pend?' · <b>'+pend+'</b>':''))+'</span><button class="r-add" id="rAdd" aria-label="'+escU(t('remNew'))+'">+</button></div>';
+    h+='<div class="r-chips"><button data-f="all" class="'+(f==='all'?'on':'')+'">'+escU(t('fAll'))+'</button>';
+    RCATS.forEach(function(c){h+='<button data-f="'+c+'" class="'+(f===c?'on':'')+'" aria-label="'+escU(cname(c))+'">'+rico(c)+'</button>';});
+    h+='</div><div class="r-list">';
+    var gs=remGroups(list);
+    if(!gs.length)h+='<div class="r-empty">'+escU(t('remEmpty'))+'</div>';
+    gs.forEach(function(g){
+      h+='<div class="r-g">'+escU(g.l)+'</div>';
+      g.i.forEach(function(r){
+        h+='<div class="r-row'+(r.x?' dn':'')+'" data-id="'+r.id+'"><button class="r-chk" data-chk="'+r.id+'" aria-label="ok"></button><span class="r-t">'+escU(r.t)+'</span><span class="r-m">'+(r.h?escU(fmtT(r.h))+' ':'')+rico(r.c)+'</span></div>';
+      });
+    });
+    box.innerHTML=h+'</div>';
+  }
+  $('rem').addEventListener('click',function(e){
+    var el=e.target.closest?e.target:null;if(!el)return;
+    var chk=el.closest('[data-chk]'),chip=el.closest('[data-f]'),row=el.closest('.r-row');
+    if(el.closest('#rAdd')){openRemSheet(null);return;}
+    if(chip){try{localStorage.setItem(REMF,chip.dataset.f);}catch(x){}renderRem();return;}
+    if(chk){var id=chk.dataset.chk,a=remAll();a.forEach(function(r){if(r.id===id){r.x=!r.x;r.z=r.x?Date.now():0;}});remSave(a);renderRem();return;}
+    if(row){var it=remAll().filter(function(r){return r.id===row.dataset.id;})[0];if(it)openRemSheet(it);}
+  });
+  function openRemSheet(it){
+    var c=$('card');c.textContent='';
+    var f=remFilter(),cur=it?{id:it.id,t:it.t,d:it.d,h:it.h,c:it.c,x:it.x,z:it.z}:{id:'r'+Date.now(),t:'',d:todayK(),h:'',c:f==='all'?'otro':f,x:false,z:0};
+    var hh=document.createElement('h3');hh.textContent=t(it?'remEdit':'remNew');c.appendChild(hh);
+    var l1=document.createElement('label');l1.textContent=t('remWhat');var ti=document.createElement('input');ti.value=cur.t;ti.maxLength=120;
+    c.appendChild(l1);c.appendChild(ti);
+    var dt=document.createElement('div');dt.className='r-dt';
+    var dI=document.createElement('input');dI.type='date';dI.value=cur.d||'';dI.setAttribute('aria-label',t('remDate'));
+    var tI=document.createElement('input');tI.type='time';tI.value=cur.h||'';tI.setAttribute('aria-label',t('remTime'));
+    dt.appendChild(dI);dt.appendChild(tI);c.appendChild(dt);
+    var q=document.createElement('div');q.className='r-q';
+    [['gToday',0],['gTom',1],['gNone',-1]].forEach(function(o){
+      var b=document.createElement('button');b.className='btn2';b.textContent=t(o[0]);
+      b.onclick=function(){dI.value=o[1]<0?'':dk(addDays(new Date(),o[1]));};q.appendChild(b);
+    });
+    c.appendChild(q);
+    var cats=document.createElement('div');cats.className='r-cats';
+    RCATS.forEach(function(k){
+      var b=document.createElement('button');b.innerHTML=rico(k)+'<span>'+escU(cname(k))+'</span>';b.className=cur.c===k?'on':'';
+      b.onclick=function(){cur.c=k;Array.prototype.forEach.call(cats.children,function(x,i){x.className=RCATS[i]===k?'on':'';});};cats.appendChild(b);
+    });
+    c.appendChild(cats);
+    var bx=document.createElement('div');bx.className='btns';
+    var no=document.createElement('button');no.textContent=t('cancel');no.onclick=closeSheet;
+    var ok=document.createElement('button');ok.className='ok';ok.textContent=t('save');
+    ok.onclick=function(){
+      var title=ti.value.trim();if(!title){ti.focus();return;}
+      cur.t=title;cur.d=dI.value||'';cur.h=tI.value||'';
+      var a=remAll(),found=false;a=a.map(function(r){if(r.id===cur.id){found=true;return cur;}return r;});
+      if(!found)a.push(cur);remSave(a);closeSheet();renderRem();
+    };
+    bx.appendChild(no);
+    if(it){var del=document.createElement('button');del.textContent=t('del');del.onclick=function(){remSave(remAll().filter(function(r){return r.id!==cur.id;}));closeSheet();renderRem();};bx.appendChild(del);}
+    bx.appendChild(ok);c.appendChild(bx);
+    $('sheet').classList.add('open');if(!it)setTimeout(function(){ti.focus();},50);
+  }
+
+  /* Dictado: "recuérdame entregar la tarea mañana a las 3 de la tarde" */
+  function fold(x){var r='';for(var i=0;i<x.length;i++)r+=x.charAt(i).normalize('NFD').charAt(0);return r.toLowerCase();}
+  var RTRIG={
+    es:/^\s*(?:por favor[\s,]+)?(?:(?:agrega|agregar|anade|anadir|crea|crear|pon|poner)(?:me)?\s+(?:un\s+|el\s+)?recordatorio|recuerdame|recordame|recuerda|recordatorio|anota|apunta|nota)(?:\s+(?:que|de|para|sobre))?(?=[\s,.:]|$)/,
+    en:/^\s*(?:please\s+)?(?:(?:add|create|set|make)\s+(?:me\s+)?(?:a\s+)?reminder|remind\s+me|reminder|note)(?:\s+(?:to|that|about|for))?(?=[\s,.:]|$)/,
+    ru:/^\s*(?:пожалуйста[\s,]+)?(?:(?:добавь|создай|поставь)\s+напоминание|напомни(?:\s+мне)?|напоминание|запиши)(?:\s+(?:что|о|про|чтобы))?(?=[\s,.:]|$)/};
+  var WDN={es:{domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6},
+    en:{sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6},
+    ru:{воскресенье:0,понедельник:1,вторник:2,среду:3,среда:3,четверг:4,пятницу:5,пятница:5,субботу:6,суббота:6}};
+  var MON={es:{enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11},
+    en:{january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11},
+    ru:{января:0,февраля:1,марта:2,апреля:3,мая:4,июня:5,июля:6,августа:7,сентября:8,октября:9,ноября:10,декабря:11}};
+  var CATW={
+    es:{entr:/\b(entreno|entrenar|entrenamiento|gimnasio|gym|correr|pesas|rutina|ejercicio|boxeo|cardio)\b/,
+        uni:/\b(universidad|uni|utp|clase|clases|tarea|tareas|examen|parcial|laboratorio|lab|profesor|profe|estudiar|asignacion|tesis|calculo|ecuaciones|fisica|quiz|exposicion)\b/,
+        trab:/\b(trabajo|reunion|oficina|jefe|cliente|campo|poste|postes|gcm|naturgy|informe|cuadrilla|supervisor|inspeccion)\b/,
+        casa:/\b(casa|limpiar|comprar|mercado|super|supermercado|lavar|ropa|cocinar|cocina|pagar|recibo|basura|familia|mama|papa)\b/},
+    en:{entr:/\b(workout|gym|train|training|run|running|exercise|cardio|boxing)\b/,
+        uni:/\b(university|class|homework|assignment|exam|lab|study|professor|lecture|thesis|quiz)\b/,
+        trab:/\b(work|meeting|office|boss|client|field|report|site|inspection)\b/,
+        casa:/\b(home|house|clean|buy|groceries|laundry|cook|pay|bill|trash|family)\b/},
+    ru:{entr:/(тренировк|спортзал|бег|упражнен|зал)/,uni:/(университет|универ|занятие|экзамен|лаборатор|домашк|домашнее|учеб|курсов|лекци)/,
+        trab:/(работ|встреч|офис|начальник|клиент|отчет)/,casa:/(дом|уборк|купить|магазин|стирк|готов|оплат|мусор|семь)/}};
+  var TCON=' de para que el la los las un una por favor to that the and a on at in y e что чтобы на в и ';
+  function parseRem(text,lg,now){
+    var o=String(text||'').replace(/\s+/g,' ').trim(),n=fold(o);
+    function take(rx){var m=rx.exec(n);if(!m)return null;var a=m.index,b=a+m[0].length;o=o.slice(0,a)+' '+o.slice(b);n=n.slice(0,a)+' '+n.slice(b);return m;}
+    var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    take(RTRIG[lg]);
+    /* hora */
+    var H=null,M=0,m,MER='(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|de la manana|de la tarde|de la noche|de la madrugada|in the morning|in the afternoon|in the evening|at night|утра|дня|вечера|ночи)';
+    var XT='(?:\\s+(y\\s+media|y\\s+cuarto|menos\\s+cuarto))?';
+    var TRX={
+      es:[[new RegExp('\\ba\\s+las?\\s+(\\d{1,2})(?:[:.h](\\d{2}))?'+XT+'(?:\\s*'+MER+')?'),1,2,3,4],
+          [new RegExp('\\b(\\d{1,2}):(\\d{2})(?:\\s*'+MER+')?'),1,2,0,3],
+          [new RegExp('\\b(\\d{1,2})\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?)(?=[\\s,.]|$)'),1,0,0,2],
+          [new RegExp('\\ba\\s+la\\s+una'+XT+'(?:\\s*'+MER+')?'),-1,0,1,2]],
+      en:[[new RegExp('\\bat\\s+(\\d{1,2})(?::(\\d{2}))?\\s*'+MER+'?'),1,2,0,3],
+          [new RegExp('\\b(\\d{1,2}):(\\d{2})\\s*'+MER+'?'),1,2,0,3],
+          [new RegExp('\\b(\\d{1,2})\\s*(a\\.?m\\.?|p\\.?m\\.?)(?=[\\s,.]|$)'),1,0,0,2]],
+      ru:[[new RegExp('(?:^|\\s)в\\s+(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*час\\w*)?(?:\\s*'+MER+')?'),1,2,0,3],
+          [new RegExp('(?:^|\\s)(\\d{1,2}):(\\d{2})(?:\\s*'+MER+')?'),1,2,0,3]]}[lg];
+    for(var k=0;k<TRX.length&&H===null;k++){
+      m=take(TRX[k][0]);if(!m)continue;
+      var h=TRX[k][1]<0?1:+m[TRX[k][1]],mi=TRX[k][2]?+(m[TRX[k][2]]||0):0,xt=TRX[k][3]?(m[TRX[k][3]]||''):'',mr=TRX[k][4]?(m[TRX[k][4]]||''):'';
+      var pm=/^p|tarde|noche|вечера|дня|afternoon|evening|night/.test(mr),am=/^a\.?\s?m|manana|утра|madrugada|morning/.test(mr);
+      if(pm){if(h<12)h+=12;}else if(am){if(h===12)h=0;}else if(h>=1&&h<=6)h+=12;
+      if(/media|half/.test(xt))mi=30;else if(/^y\s+cuarto/.test(xt))mi=15;else if(/menos/.test(xt)){h=(h+23)%24;mi=45;}
+      if(h<0||h>23||mi>59){continue;}
+      H=h;M=mi;
+    }
+    if(H===null){
+      if(lg==='es'&&take(/\b(?:al|a)\s+mediodia\b/)){H=12;}
+      else if(lg==='es'&&take(/\ba\s+medianoche\b/)){H=0;}
+      else if(lg==='en'&&take(/\bat\s+noon\b/)){H=12;}
+      else if(lg==='en'&&take(/\bat\s+midnight\b/)){H=0;}
+    }
+    /* fecha */
+    var D=null;
+    function setD(dd){D=dd;}
+    if(lg==='es'){
+      if(take(/\bpasado\s+manana\b/))setD(addDays(today,2));
+      else if(take(/\b(?:por\s+la\s+)?manana\b/))setD(addDays(today,1));
+      else if(take(/\b(?:hoy|esta\s+(?:noche|tarde))\b/))setD(today);
+    }else if(lg==='en'){
+      if(take(/\bday\s+after\s+tomorrow\b/))setD(addDays(today,2));
+      else if(take(/\btomorrow\b/))setD(addDays(today,1));
+      else if(take(/\b(?:today|tonight|this\s+(?:evening|afternoon))\b/))setD(today);
+    }else{
+      if(take(/(?:^|\s)послезавтра(?=\s|$)/))setD(addDays(today,2));
+      else if(take(/(?:^|\s)завтра(?=\s|$)/))setD(addDays(today,1));
+      else if(take(/(?:^|\s)(?:сегодня|сегодня вечером)(?=\s|$)/))setD(today);
+    }
+    var mnames=Object.keys(MON[lg]).join('|'),wnames=Object.keys(WDN[lg]).join('|');
+    if(!D){
+      var rxm=lg==='es'?new RegExp('\\b(?:el\\s+)?(\\d{1,2})\\s+de\\s+('+mnames+')(?:\\s+de\\s+(\\d{4}))?\\b'):
+              lg==='en'?new RegExp('\\b(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+mnames+')\\b|\\b('+mnames+')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b'):
+              new RegExp('(?:^|\\s)(?:на\\s+)?(\\d{1,2})\\s+('+mnames+')(?=\\s|$)');
+      m=take(rxm);
+      if(m){
+        var dayN=+(m[1]||m[4]),mon=MON[lg][m[2]||m[3]],yr=m[3]&&lg==='es'?+m[3]:null;
+        if(lg==='en'&&m[3])mon=MON.en[m[3]];
+        var dd=new Date(yr||today.getFullYear(),mon,dayN);if(!yr&&dd<today)dd=new Date(today.getFullYear()+1,mon,dayN);
+        setD(dd);
+      }
+    }
+    if(!D&&lg==='es'){
+      m=take(/\b(?:el\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+      if(m){var y2=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):null,d2=new Date(y2||today.getFullYear(),+m[2]-1,+m[1]);if(!y2&&d2<today)d2=new Date(today.getFullYear()+1,+m[2]-1,+m[1]);setD(d2);}
+    }
+    if(!D){
+      var rxw=lg==='es'?new RegExp('\\b(?:(?:el|este|proximo|para)\\s+)*('+wnames+')\\b'):
+              lg==='en'?new RegExp('\\b(?:(?:on|this|next|for)\\s+)*('+wnames+')\\b'):
+              new RegExp('(?:^|\\s)(?:(?:в|во|на)\\s+)?('+wnames+')(?=\\s|$)');
+      m=take(rxw);
+      if(m){var diff=(WDN[lg][m[1]]-today.getDay()+7)%7;if(diff===0)diff=7;setD(addDays(today,diff));}
+    }
+    if(!D&&lg==='es'){
+      m=take(/\bel\s+(\d{1,2})\b(?!\s*(?:de\b|[:\/]|am\b|pm\b))/);
+      if(m){var dn=+m[1],d3=new Date(today.getFullYear(),today.getMonth(),dn);if(d3<today)d3=new Date(today.getFullYear(),today.getMonth()+1,dn);setD(d3);}
+    }
+    if(!D&&lg==='en'){
+      m=take(/\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/);
+      if(m){var dn2=+m[1],d4=new Date(today.getFullYear(),today.getMonth(),dn2);if(d4<today)d4=new Date(today.getFullYear(),today.getMonth()+1,dn2);setD(d4);}
+    }
+    if(!D){
+      if((lg==='es'&&take(/\b(?:la\s+)?(?:proxima\s+semana|semana\s+(?:que\s+viene|proxima))\b/))||
+         (lg==='en'&&take(/\bnext\s+week\b/))||(lg==='ru'&&take(/(?:^|\s)на\s+следующей\s+неделе(?=\s|$)/)))setD(addDays(today,7));
+    }
+    /* categoría */
+    take(/\bcategoria\s+\w+/);
+    var cat='otro',cw=CATW[lg],nn=n;
+    ['entr','uni','trab','casa'].forEach(function(c){if(cat==='otro'&&cw[c].test(nn))cat=c;});
+    /* título */
+    take(lg==='es'?/\bpor\s+la\s+(?:manana|tarde|noche)\b/:lg==='en'?/\bin\s+the\s+(?:morning|afternoon|evening)\b/:/(?:^|\s)вечером(?=\s|$)/);
+    var guard=0;
+    while(guard++<12){
+      var ml=/^[\s,.;:]*(\S+)(?=[\s,.;:]|$)/.exec(n),mr2=/(?:^|\s)(\S+)[\s,.;:]*$/.exec(n),ch=false;
+      if(ml&&TCON.indexOf(' '+ml[1]+' ')>=0){var L=ml[0].length;o=o.slice(L);n=n.slice(L);ch=true;}
+      mr2=/(?:^|\s)(\S+)[\s,.;:]*$/.exec(n);
+      if(mr2&&TCON.indexOf(' '+mr2[1]+' ')>=0){var a2=mr2.index;o=o.slice(0,a2);n=n.slice(0,a2);ch=true;}
+      if(!ch)break;
+    }
+    var title=o.replace(/\s+/g,' ').replace(/^[\s,.;:]+|[\s,.;:]+$/g,'');
+    if(title)title=title.charAt(0).toUpperCase()+title.slice(1);
+    var d=D?dk(D):'',hh=H===null?'':String(H).padStart(2,'0')+':'+String(M).padStart(2,'0');
+    if(!D&&H!==null){var nowM=now.getHours()*60+now.getMinutes();d=dk(H*60+M>nowM?today:addDays(today,1));}
+    return {t:title,d:d,h:hh,c:cat};
+  }
+  function isRemTrig(x){return !!RTRIG[lang].test(fold(x));}
+  function remFromVoice(text){
+    var r=parseRem(text,lang,new Date());
+    if(!r.t){toast(t('remNo'));return;}
+    var a=remAll();a.push({id:'r'+Date.now(),t:r.t,d:r.d,h:r.h,c:r.c,x:false,z:0});remSave(a);renderRem();
+    var w=remWhen(r);toast(t('remOk').replace('{x}',r.t+(w?' · '+w:'')+' · '+cname(r.c)),4200);
+  }
+  function curPage(){var P=$('pages');return Math.round(P.scrollLeft/Math.max(1,P.clientWidth));}
+  /* Los puntos de página suben pegados a la frase cuando estás en el reloj */
+  function placeDots(){
+    var P=$('pages'),d=$('dots'),pg=$('pager'),ph=$('phrase');if(!P||!d||!ph)return;
+    var w=Math.max(1,P.clientWidth),k=Math.min(1,Math.abs(P.scrollLeft/w-1));
+    var natural=pg.getBoundingClientRect().top+d.offsetTop,want=ph.getBoundingClientRect().bottom+8;
+    var dy=Math.min(0,want-natural);
+    d.style.transform='translateY('+(dy*(1-k)).toFixed(1)+'px)';
+  }
+
+  /* ---- Apps recientes dentro del launcher (por si el botón del sistema no abre con un launcher distinto) ---- */
+  function agoTxt(ms){
+    var m=Math.max(0,Math.round((Date.now()-ms)/60000));
+    try{var rf=new Intl.RelativeTimeFormat(LOC[lang],{numeric:'auto'});
+      if(m<1)return rf.format(0,'minute');
+      if(m<60)return rf.format(-m,'minute');
+      if(m<1440)return rf.format(-Math.round(m/60),'hour');
+      return rf.format(-Math.round(m/1440),'day');}catch(e){return m+' min';}
+  }
+  function openRecents(){
+    RK.t=0;
+    var c=$('card');c.textContent='';
+    var h=document.createElement('h3');h.textContent=t('recT');c.appendChild(h);
+    var rows=[];
+    if(NATIVE){
+      var r=ranking();
+      if(!r.ok){
+        var nt=document.createElement('div');nt.className='u-note';nt.style.paddingRight='0';nt.textContent=t('uperm');c.appendChild(nt);
+        var g=document.createElement('button');g.className='btn2';g.textContent=t('ugrant');g.onclick=function(){closeSheet();try{window.LauncherBridge.openUsageAccess();}catch(x){}};c.appendChild(g);
+        $('sheet').classList.add('open');return;
+      }
+      var by={};items.forEach(function(i){if(i.pkg)by[i.pkg]=i;});
+      r.l.slice().sort(function(a,b){return b.l-a.l;}).forEach(function(x){if(by[x.p]&&rows.length<8)rows.push({it:by[x.p],l:x.l});});
+    }else{
+      var last=readLast();
+      items.forEach(function(i){if(last[ukey(i)])rows.push({it:i,l:last[ukey(i)]});});
+      rows.sort(function(a,b){return b.l-a.l;});rows=rows.slice(0,8);
+    }
+    if(!rows.length){var e=document.createElement('div');e.className='u-note';e.style.paddingRight='0';e.textContent=t('recNone');c.appendChild(e);}
+    rows.forEach(function(o){
+      var b=document.createElement('button');b.className='opt';
+      b.innerHTML='<span style="display:flex;justify-content:space-between;gap:12px"><span>'+escU(nm(o.it))+'</span><span style="color:var(--dim);font-size:13px">'+escU(agoTxt(o.l))+'</span></span>';
+      b.onclick=function(){closeSheet();openItem(o.it);};c.appendChild(b);
+    });
+    $('sheet').classList.add('open');
+  }
+  var recLP=0,recFired=false;
+  $('mic').addEventListener('pointerdown',function(){
+    recFired=false;clearTimeout(recLP);
+    recLP=setTimeout(function(){recFired=true;try{if(navigator.vibrate)navigator.vibrate(15);}catch(e){}openRecents();},550);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){$('mic').addEventListener(ev,function(){clearTimeout(recLP);});});
+  $('mic').addEventListener('contextmenu',function(e){e.preventDefault();});
+
   /* ---- Voz: "abre WhatsApp" (reconocimiento de Android; sin permisos propios) ---- */
-  var VOICE_LANG={es:'es-PA',en:'en-US',ru:'ru-RU'},vbusy=false,vtT=0,vbusyT=0;
-  function toast(m){var e=$('vt');e.textContent=m;e.classList.add('on');clearTimeout(vtT);vtT=setTimeout(function(){e.classList.remove('on');},2800);}
+  var VOICE_LANG={es:'es-PA',en:'en-US',ru:'ru-RU'},vbusy=false,vtT=0,vbusyT=0,voiceMode='app';
+  function toast(m,ms){var e=$('vt');e.textContent=m;e.classList.add('on');clearTimeout(vtT);vtT=setTimeout(function(){e.classList.remove('on');},ms||2800);}
   var FILL=' abre abrir abrime abreme abra lanza lanzar inicia iniciar ejecuta aplicacion app por favor open launch start run the please открой открыть запусти запустить приложение пожалуйста ';
   var TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ы:'i',э:'e',ю:'yu',я:'ya',ъ:'',ь:''};
   var ALIAS={whatsapp:['guasap','wasap','whatsap','watsap','guatsap','guasapp','vatsap','vatsapp','whatsup','ватсап','ватсапп','вотсап'],
@@ -1037,26 +1357,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   }
   function voiceDone(){vbusy=false;clearTimeout(vbusyT);$('mic').classList.remove('on');}
   window.onVoice=function(list,err){
-    voiceDone();
+    voiceDone();var md=voiceMode;voiceMode='app';
     if(err==='unavailable'){toast(t('novoice'));return;}
     if(!list||!list.length)return;
+    var rl=md==='rem'?list:list.filter(isRemTrig);
+    if(rl.length){remFromVoice(rl[0]);return;}
     var best=null;
     list.forEach(function(sp){var m=voiceMatch(sp);if(m&&(!best||m.s>best.s))best=m;});
     if(best&&best.s>=70){toast(t('opening').replace('{n}',nm(best.it)));openItem(best.it);}
     else if(best&&best.s>=45){openDrawer();$('q').value=best.q;renderList();toast('“'+list[0]+'”');}
     else toast(t('nofound').replace('{q}',list[0]));
   };
-  function startVoice(){
-    if(vbusy)return;
+  function startVoice(mode){
+    if(vbusy)return;voiceMode=mode||'app';
     vbusy=true;$('mic').classList.add('on');clearTimeout(vbusyT);vbusyT=setTimeout(voiceDone,45000);
     if(NATIVE){
       if(!(window.LauncherBridge&&window.LauncherBridge.startVoice)){voiceDone();toast(t('novoice'));return;}
-      try{window.LauncherBridge.startVoice(VOICE_LANG[lang],t('say'));}catch(e){voiceDone();toast(t('novoice'));}
+      try{window.LauncherBridge.startVoice(VOICE_LANG[lang],t(voiceMode==='rem'?'sayRem':'say'));}catch(e){voiceDone();toast(t('novoice'));}
     }else{
       var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!SR){voiceDone();toast(t('novoice'));return;}
       try{
-        var r=new SR();r.lang=VOICE_LANG[lang];r.maxAlternatives=5;r.interimResults=false;toast(t('say'));
+        var r=new SR();r.lang=VOICE_LANG[lang];r.maxAlternatives=5;r.interimResults=false;toast(t(voiceMode==='rem'?'sayRem':'say'));
         r.onresult=function(e){var a=[];for(var i=0;i<e.results[0].length;i++)a.push(e.results[0][i].transcript);window.onVoice(a);};
         r.onerror=function(){window.onVoice(null,'unavailable');};
         r.onend=function(){if(vbusy)voiceDone();};
@@ -1064,7 +1386,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       }catch(e){voiceDone();toast(t('novoice'));}
     }
   }
-  $('mic').addEventListener('click',startVoice);
+  $('mic').addEventListener('click',function(){if(recFired){recFired=false;return;}startVoice(curPage()===0?'rem':'app');});
 
   /* ---- Selector de idioma ---- */
   function applyLang(){
@@ -1074,7 +1396,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $('add').title=t('add');$('add').setAttribute('aria-label',t('add'));
     $('close').title=t('close');$('close').setAttribute('aria-label',t('close'));
     $('drawer').setAttribute('aria-label',t('all'));
-    tick();renderFavs();renderPages();renderPhrase();renderList();
+    tick();renderFavs();renderPages();renderPhrase();renderList();placeDots();
   }
   $('lang').addEventListener('click',function(){
     var c=$('card');c.textContent='';
@@ -1087,8 +1409,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $('sheet').classList.add('open');
   });
   applyLang();applyTheme();applyFont();
+  (function(){var P=$('pages');P.scrollLeft=P.clientWidth;placeDots();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(placeDots);setTimeout(placeDots,300);})();
   window.refreshApps=function(){if(!NATIVE)return;RK.t=0;items=nativeLoad();renderFavs();if(!drawerOpen)renderList();renderPages(true);};
-  window.goHome=function(){closeSheet();if(drawerOpen)closeDrawer();var p=$('pages');if(p)p.scrollTo({left:0,behavior:'smooth'});};
+  window.goHome=function(){closeSheet();if(drawerOpen)closeDrawer();var p=$('pages');if(p)p.scrollTo({left:p.clientWidth,behavior:'smooth'});};
   window.onBack=function(){if($('sheet').classList.contains('open'))closeSheet();else if(drawerOpen)closeDrawer();};
   document.addEventListener('visibilitychange',function(){if(!document.hidden){renderPages(true);tick();}});
 })();
