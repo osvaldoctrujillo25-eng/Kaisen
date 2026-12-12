@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -28,6 +30,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,6 +39,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Kaizen Launcher: pantalla de inicio minimalista dentro de la propia app Kaizen.
@@ -50,6 +56,21 @@ public class LauncherActivity extends Activity {
 
     private WebView web;
     private boolean loaded = false;
+
+    // ---- Caché y trabajo en segundo plano: la página nunca espera a Android ----
+    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private volatile String appsJson = null;      // lista de apps instaladas (se rehace solo si cambian)
+    private volatile int appsVer = 0;
+    private volatile String usageJson = null;     // tiempo de uso ya calculado
+    private volatile String rankJson = null;      // ranking de apps ya calculado
+    private volatile long dataAt = 0;             // cuándo se calcularon
+    private final AtomicBoolean refreshing = new AtomicBoolean(false);
+    private volatile boolean again = false;
+    private long[] pastMs = null;                 // minutos de los 6 días anteriores (no cambian); solo hilo bg
+    private String pastKey = null;
+    private BroadcastReceiver pkgReceiver;
+    private final Runnable pkgChanged = () -> js("window.refreshApps&&window.refreshApps(true)");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,13 +117,99 @@ public class LauncherActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "LauncherBridge");
         web.loadUrl(URL);
         loaded = true;
+
+        // Si instalas, quitas o actualizas una app (o cambia el idioma) se rehace la lista; si no, se reutiliza.
+        pkgReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                appsVer++;
+                appsJson = null;
+                ui.removeCallbacks(pkgChanged);
+                ui.postDelayed(pkgChanged, 700);
+            }
+        };
+        try {
+            IntentFilter f = new IntentFilter();
+            f.addAction(Intent.ACTION_PACKAGE_ADDED);
+            f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+            f.addAction(Intent.ACTION_PACKAGE_CHANGED);
+            f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+            f.addDataScheme("package");
+            IntentFilter lf = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED);
+                registerReceiver(pkgReceiver, lf, Context.RECEIVER_EXPORTED);
+            } else {
+                registerReceiver(pkgReceiver, f);
+                registerReceiver(pkgReceiver, lf);
+            }
+        } catch (Exception ignored) {
+        }
+        refreshUsageAsync(true);
+    }
+
+    /**
+     * Calcula tiempo de uso y ranking en un hilo aparte y los deja guardados.
+     * La página recibe lo último guardado al instante y se redibuja sola cuando termina.
+     */
+    private void refreshUsageAsync(boolean force) {
+        if (!refreshing.compareAndSet(false, true)) {
+            if (force) again = true; // ya hay un cálculo en curso: repetir al terminar para incluir lo último
+            return;
+        }
+        bg.execute(() -> {
+            try {
+                do {
+                    again = false;
+                    boolean ok = hasUsageAccess();
+                    JSONObject u = new JSONObject();
+                    JSONObject r = new JSONObject();
+                    u.put("access", ok);
+                    r.put("access", ok);
+                    if (ok) {
+                        computeUsage(u);
+                        r.put("apps", computeRanking());
+                    } else {
+                        r.put("apps", new JSONArray());
+                    }
+                    usageJson = u.toString();
+                    rankJson = r.toString();
+                    dataAt = System.currentTimeMillis();
+                } while (again);
+            } catch (Exception ignored) {
+                if (usageJson == null) { // si algo falla la primera vez, no se queda cargando para siempre
+                    usageJson = "{\"access\":true,\"days\":[],\"top\":[]}";
+                    rankJson = "{\"access\":true,\"apps\":[]}";
+                }
+            } finally {
+                refreshing.set(false);
+            }
+            if (again) refreshUsageAsync(false); // llegó una petición justo al terminar
+            runOnUiThread(() -> js("window.onNativeData&&window.onNativeData()"));
+        });
+    }
+
+    private String loadingJson(boolean withApps) {
+        try {
+            JSONObject o = new JSONObject();
+            boolean ok = hasUsageAccess();
+            o.put("access", ok);
+            o.put("loading", ok);
+            if (withApps) o.put("apps", new JSONArray());
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         // Al volver (de Kaizen u otra app) se refrescan las apps y las estadísticas.
-        if (loaded) js("window.refreshApps&&window.refreshApps()");
+        if (loaded) {
+            refreshUsageAsync(true);
+            js("window.refreshApps&&window.refreshApps()");
+        }
     }
 
     @Override
@@ -121,6 +228,12 @@ public class LauncherActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacks(pkgChanged);
+        try {
+            if (pkgReceiver != null) unregisterReceiver(pkgReceiver);
+        } catch (Exception ignored) {
+        }
+        bg.shutdown();
         if (web != null) {
             web.removeJavascriptInterface("LauncherBridge");
             web.destroy();
@@ -185,7 +298,10 @@ public class LauncherActivity extends Activity {
         Map<String, Long> todayApp = new HashMap<>();
         Map<String, Long> open = new HashMap<>(); // paquete/clase -> inicio
 
-        UsageEvents ev = um.queryEvents(ds[0], now);
+        // Los 6 días anteriores ya no cambian: se calculan una vez al día y después solo se mira hoy.
+        final String todayKey = dayKey(ds[6] + 3600000L);
+        final boolean full = pastMs == null || !todayKey.equals(pastKey);
+        UsageEvents ev = um.queryEvents(full ? ds[0] : ds[6] - 6 * 3600000L, now);
         UsageEvents.Event e = new UsageEvents.Event();
         while (ev.hasNextEvent()) {
             ev.getNextEvent(e);
@@ -207,6 +323,12 @@ public class LauncherActivity extends Activity {
         }
         for (Map.Entry<String, Long> en : open.entrySet())
             addSpan(en.getKey(), en.getValue(), now, ds, dayMs, todayApp, homes, me, myLauncher);
+        if (full) {
+            pastMs = Arrays.copyOf(dayMs, 6);
+            pastKey = todayKey;
+        } else {
+            for (int i = 0; i < 6; i++) dayMs[i] = pastMs[i];
+        }
 
         JSONArray days = new JSONArray();
         for (int i = 0; i < 7; i++) {
@@ -352,6 +474,9 @@ public class LauncherActivity extends Activity {
 
         @JavascriptInterface
         public String getApps() {
+            String cached = appsJson;
+            if (cached != null) return cached;
+            final int ver = appsVer;
             PackageManager pm = getPackageManager();
             Intent q = new Intent(Intent.ACTION_MAIN);
             q.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -378,7 +503,9 @@ public class LauncherActivity extends Activity {
                 }
             } catch (Exception ignored) {
             }
-            return out.toString();
+            String s = out.toString();
+            if (ver == appsVer) appsJson = s;
+            return s;
         }
 
         @JavascriptInterface
@@ -486,28 +613,17 @@ public class LauncherActivity extends Activity {
          */
         @JavascriptInterface
         public String getUsage() {
-            JSONObject out = new JSONObject();
-            try {
-                boolean ok = hasUsageAccess();
-                out.put("access", ok);
-                if (!ok) return out.toString();
-                computeUsage(out);
-            } catch (Exception ignored) {
-            }
-            return out.toString();
+            if (System.currentTimeMillis() - dataAt > 30000L) refreshUsageAsync(false);
+            String c = usageJson;
+            return c != null ? c : loadingJson(false);
         }
 
         /** Las apps que más y más recientemente usas (para armar el inicio). Necesita el acceso a uso. */
         @JavascriptInterface
         public String getRanking() {
-            JSONObject out = new JSONObject();
-            try {
-                boolean ok = hasUsageAccess();
-                out.put("access", ok);
-                out.put("apps", ok ? computeRanking() : new JSONArray());
-            } catch (Exception ignored) {
-            }
-            return out.toString();
+            if (System.currentTimeMillis() - dataAt > 30000L) refreshUsageAsync(false);
+            String c = rankJson;
+            return c != null ? c : loadingJson(true);
         }
 
         /** Abre el reconocimiento de voz de Android; el resultado vuelve por window.onVoice(lista). */
