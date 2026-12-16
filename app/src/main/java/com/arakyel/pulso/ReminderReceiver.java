@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.os.Build;
 
 /** Muestra la notificación de un recordatorio y programa las alarmas. */
@@ -47,7 +48,9 @@ public class ReminderReceiver extends BroadcastReceiver {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(c, CHANNEL)
                 : new Notification.Builder(c);
-        b.setSmallIcon(R.drawable.ic_stat_kaizen)
+        // Barra de estado: silueta de los koi (Android la exige en un solo color). En el aviso: el logo completo.
+        b.setSmallIcon(R.drawable.ic_stat_koi)
+                .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.notif_kaizen))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

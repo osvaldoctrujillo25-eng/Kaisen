@@ -12,10 +12,12 @@ import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
- * Datos que muestran los widgets de agua y comida.
+ * Datos que muestran los widgets de estadísticas, agua y comida.
  * La app (index.html) envía el resumen del día; lo que se registra desde un widget
  * se guarda como "pendiente" y la app lo incorpora la próxima vez que se abre.
  */
@@ -66,6 +68,97 @@ final class WidgetData {
         return prefs(c).getInt("q" + i, i == 1 ? 250 : 500);
     }
 
+    private static SimpleDateFormat dayFmt() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    }
+
+    /** 0 = lunes … 6 = domingo. */
+    static int dow(Calendar d) {
+        return (d.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+    }
+
+    /** Fechas (yyyy-MM-dd) de los últimos 7 días; hoy es la última. */
+    static String[] last7() {
+        Calendar d = Calendar.getInstance();
+        d.add(Calendar.DAY_OF_MONTH, -6);
+        String[] out = new String[7];
+        for (int i = 0; i < 7; i++) {
+            out[i] = dayFmt().format(d.getTime());
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return out;
+    }
+
+    /** Inicial de cada uno de los últimos 7 días (X = miércoles). */
+    static String[] last7Letters(Context c) {
+        int t = dow(Calendar.getInstance());
+        String[] out = new String[7];
+        for (int i = 0; i < 7; i++) out[i] = Txt.t(c, "LMXJVSD").substring((t + i + 1) % 7, (t + i + 1) % 7 + 1);
+        return out;
+    }
+
+    /** Cuántos de los últimos 7 días cuentan: los anteriores al día de inicio no se dibujan. */
+    static int visibleDays(Context c) {
+        String start = prefs(c).getString("start", "");
+        int n = 0;
+        for (String d : last7()) if (d.compareTo(start) >= 0) n++;
+        return Math.max(1, n);
+    }
+
+    /** Color de acento elegido en Ajustes de Kaizen. */
+    static int accent(Context c) {
+        try {
+            return 0xFF000000 | Integer.parseInt(prefs(c).getString("accent", "#dc2626").substring(1), 16);
+        } catch (Exception e) {
+            return 0xFFDC2626;
+        }
+    }
+
+    static boolean trained(Context c, String day) {
+        return prefs(c).getStringSet("wk", new HashSet<String>()).contains(day);
+    }
+
+    /** Agua de uno de los últimos 7 días, en % de su meta (puede pasar de 100). */
+    static int waterPct(Context c, String day) {
+        SharedPreferences p = prefs(c);
+        // El día guardado (hoy, o el último con datos) se calcula con lo registrado desde los widgets
+        if (day.equals(p.getString("date", ""))) return (int) (p.getInt("water", 0) * 100L / goal(c));
+        try {
+            return new JSONObject(p.getString("wp", "{}")).optInt(day, 0);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Racha calculada por la app. Si desde entonces pasó un día con entreno planeado
+     * y sin registrar, la racha se cortó (misma regla que streaks() en index.html).
+     */
+    static int streak(Context c) {
+        int n = prefs(c).getInt("streak", 0);
+        if (n == 0) return 0;
+        String plan = prefs(c).getString("plan", "0000000"), t = today();
+        Calendar d = Calendar.getInstance();
+        try {
+            d.setTime(dayFmt().parse(prefs(c).getString("sdate", t)));
+        } catch (Exception e) {
+            return n;
+        }
+        for (int i = 0; i < 8; i++) {
+            String k = dayFmt().format(d.getTime());
+            if (k.compareTo(t) >= 0) break;
+            if (plan.charAt(dow(d)) == '1' && !trained(c, k)) return 0;
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return n;
+    }
+
+    private static Set<String> toSet(JSONArray a) {
+        Set<String> s = new HashSet<>();
+        if (a != null) for (int i = 0; i < a.length(); i++) s.add(a.optString(i));
+        return s;
+    }
+
     static String fmtWater(Context c, int ml) {
         if ("ml".equals(unit(c))) {
             return NumberFormat.getIntegerInstance(Locale.US).format(ml) + " ml";
@@ -101,6 +194,14 @@ final class WidgetData {
                     .putInt("m_d", md).putInt("m_a", ma).putInt("m_c", mc)
                     .putInt("q1", o.optInt("q1", 250))
                     .putInt("q2", o.optInt("q2", 500))
+                    .putStringSet("wk", toSet(o.optJSONArray("wk")))
+                    .putString("wp", o.has("wp") ? o.getJSONObject("wp").toString() : "{}")
+                    .putString("lang", o.optString("lang", "es"))
+                    .putString("start", o.optString("start", ""))
+                    .putString("accent", o.optString("accent", "#dc2626"))
+                    .putInt("streak", o.optInt("streak", 0))
+                    .putString("plan", o.optString("plan", "0000000"))
+                    .putString("sdate", date)
                     .apply();
         } catch (Exception ignored) {
         }
@@ -112,6 +213,14 @@ final class WidgetData {
         SharedPreferences p = prefs(c);
         SharedPreferences.Editor ed = p.edit();
         if (!today().equals(p.getString("date", ""))) {
+            // Antes de empezar el día, guarda el agua del anterior para la gráfica
+            String old = p.getString("date", "");
+            try {
+                JSONObject wp = new JSONObject(p.getString("wp", "{}"));
+                wp.put(old, waterPct(c, old));
+                ed.putString("wp", wp.toString());
+            } catch (Exception ignored) {
+            }
             ed.putString("date", today()).putInt("water", 0).putInt("m_d", 0).putInt("m_a", 0).putInt("m_c", 0);
         }
         return ed;
@@ -249,6 +358,8 @@ final class WidgetData {
     static void updateAll(Context c) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
+            int[] s = m.getAppWidgetIds(new ComponentName(c, StatsWidget.class));
+            if (s != null && s.length > 0) StatsWidget.render(c, m, s);
             int[] w = m.getAppWidgetIds(new ComponentName(c, WaterWidget.class));
             if (w != null && w.length > 0) WaterWidget.render(c, m, w);
             int[] f = m.getAppWidgetIds(new ComponentName(c, MealWidget.class));

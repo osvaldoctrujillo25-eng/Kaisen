@@ -8,13 +8,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Kaizen Launcher: poder desinstalar apps desde su menú -->
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-
-    <!-- Kaizen Launcher: tiempo de uso de las apps (el usuario lo concede en Ajustes > Acceso a uso) -->
+    <!-- Widget de tiempo de uso (el usuario lo concede en Ajustes > Acceso a uso) -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
-    <!-- Kaizen Launcher: ver las apps instaladas con icono de inicio -->
+    <!-- Widget de tiempo de uso: nombres de las apps y cuáles son pantallas de inicio -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -23,9 +20,6 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 
@@ -49,26 +43,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Kaizen Launcher: pantalla de inicio (se puede elegir como app de inicio predeterminada) -->
-        <activity
-            android:name=".LauncherActivity"
-            android:label="Kaizen Launcher"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
-            android:windowSoftInputMode="adjustResize"
-            android:launchMode="singleTask"
-            android:stateNotNeeded="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false" />
@@ -81,6 +55,31 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".StatsWidget"
+            android:label="Kaizen · Estadísticas"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_stats_info" />
+        </receiver>
+
+        <receiver
+            android:name=".UsageWidget"
+            android:label="Kaizen · Tiempo de uso"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_usage_info" />
+        </receiver>
+
         <receiver
             android:name=".WaterWidget"
             android:label="Kaizen · Agua"

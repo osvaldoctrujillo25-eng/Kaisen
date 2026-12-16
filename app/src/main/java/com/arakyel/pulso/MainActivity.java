@@ -350,6 +350,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // Al volver de los ajustes del teléfono, la app se entera si ahora hay permiso
+        UsageWidget.refresh(this);
         if (web != null) web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
     }
 

@@ -24,7 +24,7 @@ public class MealWidget extends AppWidgetProvider {
         if (ADD.equals(i.getAction())) {
             String s = WidgetData.addMeal(c);
             String name = "d".equals(s) ? "Desayuno" : "a".equals(s) ? "Almuerzo" : "Cena";
-            Toast.makeText(c, name + " registrado · " + WidgetData.nowTime(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, Txt.f(c, "%s registrado · %s", Txt.t(c, name), WidgetData.nowTime()), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -34,12 +34,17 @@ public class MealWidget extends AppWidgetProvider {
         String now = WidgetData.slotNow();
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_meal);
-        v.setTextViewText(R.id.m_total, total == 0 ? "Sin registrar" : total + (total == 1 ? " comida" : " comidas"));
+        v.setTextViewText(R.id.m_title, "🍽️  " + Txt.t(c, "COMIDAS HOY"));
+        v.setTextViewText(R.id.m_d_l, Txt.t(c, "Desayuno"));
+        v.setTextViewText(R.id.m_a_l, Txt.t(c, "Almuerzo"));
+        v.setTextViewText(R.id.m_c_l, Txt.t(c, "Cena"));
+        v.setTextViewText(R.id.m_total, total == 0 ? Txt.t(c, "Sin registrar")
+                : Txt.f(c, total == 1 ? "%d comida" : "%d comidas", total));
         slot(v, R.id.m_d, R.id.m_d_l, d, "d".equals(now));
         slot(v, R.id.m_a, R.id.m_a_l, a, "a".equals(now));
         slot(v, R.id.m_c, R.id.m_c_l, n, "c".equals(now));
-        String next = "d".equals(now) ? "desayuno" : "a".equals(now) ? "almuerzo" : "cena";
-        v.setTextViewText(R.id.m_add, "+ Registrar " + next);
+        String next = "d".equals(now) ? "Desayuno" : "a".equals(now) ? "Almuerzo" : "Cena";
+        v.setTextViewText(R.id.m_add, Txt.f(c, "+ Registrar: %s", Txt.t(c, next)));
 
         Intent add = new Intent(c, MealWidget.class);
         add.setAction(ADD);

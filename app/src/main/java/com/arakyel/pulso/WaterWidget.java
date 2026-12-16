@@ -25,7 +25,7 @@ public class WaterWidget extends AppWidgetProvider {
         if (ADD.equals(i.getAction())) {
             int ml = i.getIntExtra("ml", 0);
             WidgetData.addWater(c, ml);
-            Toast.makeText(c, "+" + WidgetData.fmtWater(c, ml) + " de agua", Toast.LENGTH_SHORT).show();
+            Toast.makeText(c, Txt.f(c, "+%s de agua", WidgetData.fmtWater(c, ml)), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -36,8 +36,10 @@ public class WaterWidget extends AppWidgetProvider {
         int q1 = WidgetData.quick(c, 1), q2 = WidgetData.quick(c, 2);
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_water);
+        v.setTextViewText(R.id.w_title, "💧  " + Txt.t(c, "AGUA HOY"));
         v.setTextViewText(R.id.w_amount, WidgetData.fmtWater(c, ml));
-        v.setTextViewText(R.id.w_goal, done ? "¡Meta cumplida!" : "de " + WidgetData.fmtWater(c, goal) + " · faltan " + WidgetData.fmtWater(c, goal - ml));
+        v.setTextViewText(R.id.w_goal, done ? Txt.t(c, "¡Meta cumplida!")
+                : Txt.f(c, "de %s · faltan %s", WidgetData.fmtWater(c, goal), WidgetData.fmtWater(c, goal - ml)));
         v.setTextViewText(R.id.w_pct, pct + "%");
         v.setTextColor(R.id.w_pct, done ? 0xFF10B981 : 0xFFFFFFFF);
         v.setTextColor(R.id.w_goal, done ? 0xFF10B981 : 0xFF8E8E93);

@@ -91,11 +91,9 @@ label.f{display:block;font-size:12px;font-weight:750;color:var(--muted);margin:1
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal .hd{font-size:11px;color:var(--muted);text-align:center;font-weight:750;padding:4px 0}
 .cal .d{aspect-ratio:1;min-height:42px;border-radius:12px;background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:2px solid transparent;font-size:13px;font-weight:650;min-height:38px;padding:0}
-.cal .d.out{opacity:.35}
+.cal.wkv .d{aspect-ratio:auto;min-height:72px;font-size:16px}
 .cal .d{position:relative;transition:transform .1s}
 .cal .d.today::after{content:'';position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px var(--bg)}
-.cal .d.wok{border-color:var(--wcal);box-shadow:0 0 9px var(--ok-glow)}
-.cal .d .wd{font-size:10px;line-height:1}
 .cal .d.trained{border-width:2px}
 .cal .d.sel{outline:2px solid var(--text);outline-offset:1px}
 .cal .d.missed{color:var(--muted);text-decoration:line-through;background:var(--surface2)}
@@ -295,7 +293,14 @@ hr.s{border:0;border-top:1px solid var(--border);margin:14px 0}
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <script>
+/* Idioma: en español no se carga nada más; los otros usan lang.js */
+const LANGS=[['es','Español'],['en','English'],['ru','Русский'],['zh','中文']];
+let LANG='es';try{const l=localStorage.getItem('kz.lang');if(LANGS.some(x=>x[0]===l))LANG=l}catch(e){}
+if(LANG!=='es')document.write('<script src="lang.js"><\/script>');
+</script>
+<script>
 'use strict';
+const KL=window.KZL,TR=s=>KL?KL.tr(s):s;
 /* ============ Iconos ============ */
 const ICONS={
 book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
@@ -350,13 +355,13 @@ const today=()=>dk(new Date());
 const dow=d=>(d.getDay()+6)%7;
 const sow=d=>addD(d,-dow(d));
 const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
-const DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const DAYS=KL?KL.days:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const DAYS1=['L','M','X','J','V','S','D'];
-const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const MSH=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MONTHS=KL?KL.months:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MSH=KL?KL.msh:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-const longDate=k=>{const d=pd(k);return `${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`};
-const shortDate=k=>{const d=pd(k);return `${DAYS[dow(d)]} ${d.getDate()} ${MSH[d.getMonth()]}`};
+const longDate=k=>{const d=pd(k);return KL?KL.long(d): `${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`};
+const shortDate=k=>{const d=pd(k);return KL?KL.short(d): `${DAYS[dow(d)]} ${d.getDate()} ${MSH[d.getMonth()]}`};
 const mmss=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return pad(m)+':'+pad(s%60)};
 const eachDay=(s,e,fn)=>{for(let d=new Date(s);d<=e;d=addD(d,1))fn(dk(d),d)};
 const LB=0.45359237;
@@ -385,6 +390,7 @@ function normalize(d){
   const tm=Object.assign({work:60,rest:60,chain:false},s.timer||{});s.timer={work:Math.min(5999,Math.max(5,Math.round(num(tm.work)||60))),rest:Math.min(5999,Math.max(5,Math.round(num(tm.rest)||60))),chain:!!tm.chain};
   s.name=typeof s.name==='string'?s.name.slice(0,40):'';
   s.onboarded=!!s.onboarded;
+  s.start=typeof s.start==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s.start)?s.start:null;
   s.koi=s.koi!==false;
   for(const k of['bzSeed','avatar','stepGoal'])delete s[k];   // restos de funciones que se quitaron
   s.unit=s.unit==='lb'?'lb':'kg';
@@ -398,7 +404,7 @@ function normalize(d){
   const workouts=(Array.isArray(d.workouts)?d.workouts:[]).filter(okDate).map(w=>({id:w.id||uid(),date:w.date,group:w.group,exercises:Array.isArray(w.exercises)?w.exercises:[],unit:w.unit==='lb'?'lb':'kg',duration:num(w.duration),notes:w.notes||'',quick:!!w.quick}));
   const mobility=(Array.isArray(d.mobility)?d.mobility:[]).filter(okDate).map(m=>({id:m.id||uid(),date:m.date,type:m.type||MOB_TYPES[0],zones:Array.isArray(m.zones)?m.zones:[],duration:num(m.duration),stiffness:Math.min(10,Math.max(1,Math.round(num(m.stiffness)||5))),notes:m.notes||''}));
   const water=(Array.isArray(d.water)?d.water:[]).filter(okDate).filter(w=>num(w.ml)>0).map(w=>({id:w.id||uid(),date:w.date,time:typeof w.time==='string'?w.time:'12:00',ml:Math.round(num(w.ml))}));
-  const body=(Array.isArray(d.body)?d.body:[]).filter(okDate).filter(b=>num(b.kg)>=20&&num(b.kg)<=400).map(b=>({id:b.id||uid(),date:b.date,kg:Math.round(num(b.kg)*100)/100}));
+  const body=(Array.isArray(d.body)?d.body:[]).filter(okDate).filter(b=>num(b.kg)>=20&&num(b.kg)<=400).map(b=>({id:b.id||uid(),date:b.date,kg:Math.round(num(b.kg)*100)/100,fat:num(b.fat)>=2&&num(b.fat)<=70?Math.round(num(b.fat)*10)/10:null}));
   const meditation=(Array.isArray(d.meditation)?d.meditation:[]).filter(okDate).filter(m=>num(m.duration)>0).map(m=>({id:m.id||uid(),date:m.date,duration:Math.round(num(m.duration)),note:typeof m.note==='string'?m.note.slice(0,300):''}));
   const meals=(Array.isArray(d.meals)?d.meals:[]).filter(okDate).map(m=>({id:m.id||uid(),date:m.date,time:typeof m.time==='string'&&/^\d{2}:\d{2}$/.test(m.time)?m.time:'12:00',note:typeof m.note==='string'?m.note.slice(0,120):''}));
   const cardio=(Array.isArray(d.cardio)?d.cardio:[]).filter(okDate).map(c=>({id:c.id||uid(),date:c.date,
@@ -426,11 +432,14 @@ function commit(){save();render()}
 
 function idx(){
   if(_idx&&_idx.v===DV)return _idx;
-  const water={},wk={},meals={};let first=null;
-  for(const w of S.water){water[w.date]=(water[w.date]||0)+w.ml}
-  for(const w of S.workouts)(wk[w.date]=wk[w.date]||[]).push(w);
-  for(const m of S.meals)(meals[m.date]=meals[m.date]||[]).push(m);
-  for(const a of[S.water,S.workouts,S.meals,S.cardio,S.sleep])for(const x of a)if(!first||x.date<first)first=x.date;
+  const water={},wk={},meals={},t=today();
+  // Todo cuenta desde el día de inicio: el elegido en Ajustes o, si no hay, el del primer registro
+  let first=S.settings.start;
+  if(!first)for(const a of[S.water,S.workouts,S.meals,S.cardio])for(const x of a)if(!first||x.date<first)first=x.date;
+  if(!first||first>t)first=t;
+  for(const w of S.water)if(w.date>=first){water[w.date]=(water[w.date]||0)+w.ml}
+  for(const w of S.workouts)if(w.date>=first)(wk[w.date]=wk[w.date]||[]).push(w);
+  for(const m of S.meals)if(m.date>=first)(meals[m.date]=meals[m.date]||[]).push(m);
   return _idx={v:DV,water,wk,meals,first};
 }
 const group=id=>S.settings.groups.find(g=>g.id===id);
@@ -508,7 +517,7 @@ function streaks(){
 function weekCount(ref){const I=idx(),ws=sow(ref);let c=0;for(let j=0;j<7;j++)c+=(I.wk[dk(addD(ws,j))]||[]).length;return c}
 
 /* ============ UI estado ============ */
-const ui={view:'inicio',calMonth:[new Date().getFullYear(),new Date().getMonth()],selDay:today(),waterDate:today(),mealDate:today(),sleepDate:today(),wTab:'agua',tTab:'fuerza',sMode:'week',sAnchor:today(),hmYear:new Date().getFullYear()};
+const ui={view:'inicio',calMode:(()=>{try{return localStorage.getItem('kz.cal')==='month'?'month':'week'}catch(e){return 'week'}})(),calMonth:[new Date().getFullYear(),new Date().getMonth()],selDay:today(),waterDate:today(),mealDate:today(),sleepDate:today(),wTab:'agua',tTab:'fuerza',sMode:'week',sAnchor:today(),hmYear:new Date().getFullYear()};
 const VIEWS={
   inicio:{t:'Progreso',s:'Progreso',i:'chart',r:()=>vDash()},
   entrenos:{t:'Entrenos',i:'dumbbell',r:()=>vTrain()},
@@ -529,7 +538,7 @@ function ring(pct,size,sw,color,inner,id,cls=''){
 function barChart({labels,values,goals,fut,every=1,color='var(--water)',fmt=fmtL,axis=v=>(v/1000).toFixed(1),H=220}){
   const W=640,pl=44,pr=8,pt=22,pb=30,n=values.length;
   const max=Math.max(1,...values,...(goals||[]))*1.12;
-  const cw=(W-pl-pr)/n,bw=Math.max(2,cw*.64);
+  const cw=Math.min(110,(W-pl-pr)/n),bw=Math.max(2,cw*.64);
   const y=v=>pt+(H-pt-pb)*(1-v/max);
   let g='';
   for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v).toFixed(1);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--border)"/><text x="${pl-5}" y="${+yy+3}" text-anchor="end">${axis(v)}</text>`}
@@ -545,29 +554,31 @@ function barChart({labels,values,goals,fut,every=1,color='var(--water)',fmt=fmtL
   }
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
 }
-function lineChart(pts,s,e,H=180){
-  const W=640,pl=44,pr=14,pt=16,pb=26,ys=pts.map(p=>toU(p.kg));
+function lineChart(pts,s,e,H=180,val=p=>toU(p.kg),fmt=p=>fmtW(p.kg)){
+  const W=640,pl=44,pr=14,pt=16,pb=26,ys=pts.map(val);
   let mn=Math.min(...ys),mx=Math.max(...ys);if(mx-mn<2){const c=(mx+mn)/2;mn=c-1;mx=c+1}const pp=(mx-mn)*.15;mn-=pp;mx+=pp;
   const span=Math.max(864e5,e-s),X=k=>pl+(W-pl-pr)*Math.min(1,Math.max(0,(pd(k)-s)/span)),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
   let g='';
   for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3,yy=Y(v).toFixed(1);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--border)"/><text x="${pl-5}" y="${+yy+4}" text-anchor="end">${v.toFixed(1)}</text>`}
   if(pts.length>1)g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p.date).toFixed(1)+','+Y(ys[i]).toFixed(1)).join('')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-  pts.forEach((p,i)=>g+=`<circle cx="${X(p.date).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="${pts.length>40?2.5:4.5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"><title>${shortDate(p.date)}: ${fmtW(p.kg)}</title></circle>`);
+  pts.forEach((p,i)=>g+=`<circle cx="${X(p.date).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="${pts.length>40?2.5:4.5}" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"><title>${shortDate(p.date)}: ${fmt(p)}</title></circle>`);
   g+=`<text x="${pl}" y="${H-6}">${s.getDate()} ${MSH[s.getMonth()]}</text><text x="${W-pr}" y="${H-6}" text-anchor="end">${e.getDate()} ${MSH[e.getMonth()]}</text>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
 }
-function bodyCard(){
-  const L=bodySorted(),last=L[L.length-1],h=S.settings.height;
-  const ref=last?weightAt(dk(addD(pd(last.date),-30))):null,diff=last&&ref&&ref.id!==last.id?last.kg-ref.kg:null;
-  const b=last?bmi(last.kg):null;
-  return `<div class="card"><h2>${ic('scale')} Cuerpo<span class="sp"></span>${L.length?'<button class="btn sm" data-a="bodyHist">Historial</button>':''}</h2>
-    <div class="kpis">
-      <div class="kpi"><span>Peso actual</span><b>${last?fmtW(last.kg):'—'}</b><em>${last?'al '+shortDate(last.date):'sin registros'}</em></div>
-      <div class="kpi"><span>Cambio 30 días</span><b>${diff===null?'—':(diff>0?'+':diff<0?'−':'')+toU(Math.abs(diff)).toFixed(1)+' '+S.settings.unit}</b><em>${diff===null?'registra más pesos':'desde '+shortDate(ref.date)}</em></div>
-      <div class="kpi"><span>Altura</span><b>${fmtH(h)}</b><em>${h?h+' cm':'toca “Altura”'}</em></div>
-      <div class="kpi"><span>IMC</span><b>${b?b.toFixed(1):'—'}</b><em>${b?bmiCat(b):h?'registra tu peso':'necesita altura'}</em></div>
+function bodyCard(R,m){
+  const L=bodySorted(),last=L[L.length-1],h=S.settings.height,b=last?bmi(last.kg):null;
+  const F=L.filter(x=>x.fat),fl=F[F.length-1],sg=v=>v>0?'+':v<0?'−':'';
+  const dif=(A,get,u)=>{if(A.length<2)return'';const d=get(A[A.length-1])-get(A[A.length-2]);return Math.abs(d)<.05?'':sg(d)+Math.abs(d).toFixed(1)+' '+u};
+  const inR=A=>m==='day'?[]:A.filter(x=>x.date>=R.sk&&x.date<=R.ek),pw=inR(L),pf=inR(F);
+  return `<div class="card" style="margin-bottom:12px"><h2>${ic('scale')} Cuerpo<span class="sp"></span>${L.length?'<button class="btn sm" data-a="bodyHist">Historial</button>':''}</h2>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:8px">
+      <div class="kpi"><span>Peso</span><b style="font-size:19px">${last?fmtW(last.kg):'—'}</b><em>${last?dif(L,x=>toU(x.kg),S.settings.unit)||shortDate(last.date):'sin registro'}</em></div>
+      <div class="kpi"><span>Estatura</span><b style="font-size:19px">${fmtH(h)}</b><em>${b?'IMC '+b.toFixed(1):h?h+' cm':'sin registro'}</em></div>
+      <div class="kpi"><span>Grasa</span><b style="font-size:19px">${fl?fl.fat.toFixed(1)+'%':'—'}</b><em>${fl?dif(F,x=>x.fat,'%')||shortDate(fl.date):'sin registro'}</em></div>
     </div>
-    <div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-a="editHeight">Altura</button><button class="btn primary" style="flex:2" data-a="newBody">${ic('plus')} Registrar peso</button></div>
+    ${pw.length>1?`<div class="muted small" style="margin:12px 0 4px">Peso</div>${lineChart(pw,R.s,R.ve,150)}`:''}
+    ${pf.length>1?`<div class="muted small" style="margin:12px 0 4px">Grasa corporal</div>${lineChart(pf,R.s,R.ve,150,x=>x.fat,x=>x.fat.toFixed(1)+'%')}`:''}
+    <button class="btn primary block" style="margin-top:12px" data-a="newBody">${ic('plus')} ${last?'Actualizar medidas':'Añadir mis medidas'}</button>
   </div>`;
 }
 function donut(segs){
@@ -636,22 +647,20 @@ function vDash(){
   const ser=hydroSeries(m,R),avg=h.days?h.total/h.days:0,sk=streaks();
   const hr=new Date().getHours(),hi=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
   const dTr=Object.keys(I.wk).filter(k=>k>=R.sk&&k<=R.ek&&(I.wk[k]||[]).length).length;
-  const pts=bodySorted().filter(b=>b.date>=R.sk&&b.date<=R.ek),before=weightAt(dk(addD(R.s,-1))),last=pts[pts.length-1]||weightAt(R.ek);
-  const startW=before||pts[0],diff=last&&startW&&startW.id!==last.id?last.kg-startW.kg:null;
   const cov=k=>{const c=mealCount(k);return(c.desayuno>0)+(c.almuerzo>0)+(c.cena>0)};
   let mTot=0,mN=0;const mDays=[];
-  eachDay(R.s,R.e,(k,d)=>{const past=k<=t&&!(I.first&&k<I.first);const v=cov(k);mDays.push({k,d,v,past});if(past){mTot+=v;mN++}});
+  eachDay(R.s,R.ve,(k,d)=>{const past=true;const v=cov(k);mDays.push({k,d,v,past});if(past){mTot+=v;mN++}});
   const mAvg=mN?mTot/mN:0;
   let mealsBody='';
   if(m==='day'){const c=mealCount(R.sk);mealsBody=`<div class="row" style="gap:8px;flex-wrap:nowrap">${SLOTS.map(s=>`<div class="kpi" style="flex:1;margin:0"><span>${s.l}</span><b style="color:${c[s.k]?'var(--ok)':'var(--muted)'}">${c[s.k]?'✓':'—'}</b></div>`).join('')}</div>`}
-  else if(m==='year'){mealsBody=`<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">${Array.from({length:12},(_,mo)=>{const L=mDays.filter(x=>x.d.getMonth()===mo&&x.past);const av=L.length?L.reduce((s,x)=>s+x.v,0)/L.length:null;return`<div style="text-align:center"><div class="muted small">${cap(MSH[mo])}</div><b style="color:${av===null?'var(--muted)':av>=2.5?'var(--ok)':'var(--text)'}">${av===null?'—':av.toFixed(1)}</b></div>`}).join('')}</div>`}
+  else if(m==='year'){mealsBody=`<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">${Array.from({length:R.ve.getMonth()-R.s.getMonth()+1},(_,i)=>{const mo=R.s.getMonth()+i,L=mDays.filter(x=>x.d.getMonth()===mo);const av=L.length?L.reduce((s,x)=>s+x.v,0)/L.length:null;return`<div style="text-align:center"><div class="muted small">${cap(MSH[mo])}</div><b style="color:${av===null?'var(--muted)':av>=2.5?'var(--ok)':'var(--text)'}">${av===null?'—':av.toFixed(1)}</b></div>`}).join('')}</div>`}
   else{const gap=m==='week'?8:3,sq=m==='week'?'18px':'7px';
-    mealsBody=`<div style="display:flex;gap:${gap}px;align-items:flex-end">${mDays.map((x,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:${gap}px;opacity:${x.k>t?.35:1}">${[3,2,1].map(n=>`<i style="display:block;width:100%;height:${sq};border-radius:${m==='week'?5:2}px;background:${x.v>=n?'var(--ok)':'var(--border)'}"></i>`).join('')}<span class="muted" style="font-size:${m==='week'?11:9}px;margin-top:2px">${m==='week'?DAYS[dow(x.d)]:(i%5===0?x.d.getDate():'')||'&nbsp;'}</span></div>`).join('')}</div>`}
+    mealsBody=`<div style="display:flex;gap:${gap}px;align-items:flex-end">${mDays.map((x,i)=>`<div style="flex:1;max-width:${m==='week'?60:24}px;display:flex;flex-direction:column;align-items:center;gap:${gap}px;opacity:${x.k>t?.35:1}">${[3,2,1].map(n=>`<i style="display:block;width:100%;height:${sq};border-radius:${m==='week'?5:2}px;background:${x.v>=n?'var(--ok)':'var(--border)'}"></i>`).join('')}<span class="muted" style="font-size:${m==='week'?11:9}px;margin-top:2px">${m==='week'?DAYS[dow(x.d)]:(i%5===0?x.d.getDate():'')||'&nbsp;'}</span></div>`).join('')}</div>`}
   let swiped=false;try{swiped=localStorage.getItem('kz.swiped')==='1'}catch(e){}
   return `<div class="hello"><div class="muted small">${cap(longDate(t))}</div><div class="big" style="font-size:26px">${hi}${S.settings.name?', '+esc(S.settings.name):''}</div></div>
   <div class="card" style="margin-bottom:12px"><div class="row between">
     <span class="seg">${[['day','Día'],['week','Semana'],['month','Mes'],['year','Año']].map(([k,l])=>`<button class="${m===k?'on':''}" data-a="sMode" data-v="${k}">${l}</button>`).join('')}</span>
-    <div class="row" style="flex-wrap:nowrap"><button class="icon-btn" data-a="sNav" data-v="-1" aria-label="Anterior">${ic('left')}</button><b style="min-width:120px;text-align:center">${esc(R.label)}</b><button class="icon-btn" data-a="sNav" data-v="1" aria-label="Siguiente" ${R.ek>=t?'disabled':''}>${ic('right')}</button></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="icon-btn" data-a="sNav" data-v="-1" aria-label="Anterior" ${R.sk<=I.first?'disabled':''}>${ic('left')}</button><b style="min-width:120px;text-align:center">${esc(R.label)}</b><button class="icon-btn" data-a="sNav" data-v="1" aria-label="Siguiente" ${R.ek>=t?'disabled':''}>${ic('right')}</button></div>
   </div></div>
   <div class="kpis kpis-top" style="grid-template-columns:repeat(2,1fr);gap:8px">
     <div class="kpi"><span>Entrenos</span><b>${dTr}</b><em>día${dTr===1?'':'s'} · meta ${st.goal}</em></div>
@@ -661,34 +670,32 @@ function vDash(){
   </div>
   <div class="card" style="margin-bottom:12px"><h2>${ic('drop')} Agua</h2>${barChart({...ser,H:170})}</div>
   <div class="card" style="margin-bottom:12px"><h2>${ic('meal')} Comidas</h2>${mealsBody}${m==='week'||m==='month'?'<div class="muted small" style="margin-top:8px">Cada cuadro es una comida del día: desayuno, almuerzo y cena.</div>':''}</div>
-  ${pts.length?`<div class="card"><h2>${ic('scale')} Peso<span class="sp"></span><span class="muted small">${last?fmtW(last.kg):''}${diff===null||Math.abs(diff)<0.05?'':' · '+(diff>0?'+':diff<0?'−':'')+toU(Math.abs(diff)).toFixed(1)+' '+S.settings.unit}</span></h2>${m!=='day'&&pts.length>1?lineChart(pts,R.s,R.e,150):''}</div>`:''}
+  ${bodyCard(R,m)}
   ${swiped?'':`<div class="swipe-hint">${ic('left')}<span>Desliza para cambiar de sección</span>${ic('right')}</div>`}`;
 }
 
 function calendarHtml(){
-  const [y,m]=ui.calMonth,first=new Date(y,m,1),start=sow(first),I=idx(),t=today();
+  const week=ui.calMode==='week',[y,m]=ui.calMonth,start=sow(week?pd(ui.selDay):new Date(y,m,1)),I=idx(),t=today();
   let h=DAYS.map(d=>`<div class="hd">${d}</div>`).join('');
-  for(let i=0;i<42;i++){
+  for(let i=0;i<(week?7:42);i++){
     const d=addD(start,i);if(i%7===0&&i>=28&&d.getMonth()!==m)break;
-    const k=dk(d),ss=I.wk[k]||[],pl=plannedFor(k);
-    const wok=(I.water[k]||0)>=goalFor(k)&&k<=t;
+    const k=dk(d);
+    // Antes del inicio (o fuera del mes) no se dibuja nada; las semanas completas anteriores se saltan
+    if(i%7===0&&!week&&dk(addD(d,6))<I.first){i+=6;continue}
+    if(k<I.first||(!week&&d.getMonth()!==m)){h+='<span></span>';continue}
+    const ss=I.wk[k]||[],pl=plannedFor(k);
     let cls='d',style='';
-    if(d.getMonth()!==m)cls+=' out';if(k===t)cls+=' today';if(k===ui.selDay)cls+=' sel';if(wok)cls+=' wok';
+    if(k===t)cls+=' today';if(k===ui.selDay)cls+=' sel';
     if(ss.length){
       cls+=' trained';
-      const cs=[...new Set(ss.map(w=>gcolor(w.group)))];
+      const cs=[...new Set(ss.map(w=>{const c=gcolor(w.group);return /^#([0-2][0-9a-f]){3}$/i.test(c)?accent():c}))];
       const bg=cs.length===1?cs[0]:`linear-gradient(135deg,${cs.map((c,j)=>`${c} ${j/cs.length*100}% ${(j+1)/cs.length*100}%`).join(',')})`;
       style=`background:${bg};color:${ink(cs[0])}`;
     }else if(pl&&(k<t||isSkip(k)))cls+=' missed';
-    const mark=wok?'<span class="wd">💧</span>':'';
-    const lab=!ss.length&&pl&&!wok?`<span class="pl">${esc(gname(pl).slice(0,3))}</span>`:'';
-    h+=`<button class="${cls}" style="${style}" data-a="selDay" data-d="${k}">${d.getDate()}${mark||lab}</button>`;
+    const lab=week?`<span class="pl" style="color:inherit">${ss.length||pl?esc(gname(ss.length?ss[0].group:pl).slice(0,3)):'—'}</span>`:!ss.length&&pl?`<span class="pl">${esc(gname(pl).slice(0,3))}</span>`:'';
+    h+=`<button class="${cls}" style="${style}" data-a="selDay" data-d="${k}">${d.getDate()}${lab}</button>`;
   }
   return h;
-}
-function calLegend(){
-  return `<div class="legend small">${S.settings.groups.map(g=>`<span><i class="dot" style="background:${g.color};box-shadow:0 0 0 1px var(--border)"></i>${esc(g.name)}</span>`).join('')}</div>
-  <div class="legend small" style="margin-top:6px"><span><i class="dot" style="background:transparent;box-shadow:0 0 0 2px var(--wcal)"></i>💧 Meta de agua cumplida</span><span style="color:var(--muted);text-decoration:line-through">12</span><span class="muted">= faltó al plan</span></div>`;
 }
 function cardioItem(c){
   const p=paceMin(c),v=kmh(c),p100=pace100(c);
@@ -703,14 +710,14 @@ function cardioItem(c){
     <button class="icon-btn" data-a="cardioDel" data-id="${c.id}" aria-label="Eliminar">${ic('trash')}</button></div>`;
 }
 function vCardioBody(){
-  const ws=dk(sow(new Date())),wk=S.cardio.filter(c=>c.date>=ws);
+  const first=idx().first,ws=[dk(sow(new Date())),first].sort()[1],wk=S.cardio.filter(c=>c.date>=ws);
   const list=[...S.cardio].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,20);
   const totMin=wk.reduce((a,c)=>a+c.min,0),totKm=wk.reduce((a,c)=>a+c.km,0);
   const runs=S.cardio.filter(c=>c.type==='correr'&&paceMin(c)!==null);
   const best=runs.length?Math.min(...runs.map(paceMin)):null;
   const labels=[],vals=[];
-  // misma semana que los números de arriba (lunes a domingo)
-  for(let j=0;j<7;j++){const k=dk(addD(sow(new Date()),j));labels.push(DAYS[j]);
+  // misma semana que los números de arriba, desde el inicio hasta hoy
+  for(let j=0;j<7;j++){const k=dk(addD(sow(new Date()),j));if(k<ws||k>today())continue;labels.push(DAYS[j]);
     vals.push(cardioOn(k).reduce((a,c)=>a+c.min,0))}
   let lastAx=null;const axInt=v=>{const r=String(Math.round(v));if(r===lastAx)return '';lastAx=r;return r};
   return `<div class="grid">
@@ -761,31 +768,23 @@ function vTrain(){
   return tabs+(tab==='cardio'?vCardioBody():vFuerzaBody());
 }
 function vFuerzaBody(){
-  const I=idx(),st=streaks(),wc=weekCount(new Date()),wg=S.settings.weeklyGoal,[y,m]=ui.calMonth,k=ui.selDay,t=today();
+  const I=idx(),[y,m]=ui.calMonth,k=ui.selDay,t=today();
   const ss=I.wk[k]||[],pl=plannedFor(k);
   const recent=[...S.workouts].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,8);
   let dayStatus='';
   if(ss.length)dayStatus='<span class="tag ok">Cumplido</span>';else if(pl&&(k<t||isSkip(k)))dayStatus='<span class="tag bad">No realizado</span>';else if(pl)dayStatus='<span class="tag pend">Pendiente</span>';else dayStatus='<span class="tag">Descanso</span>';
+  const wkM=ui.calMode==='week',prev=wkM?dk(sow(pd(k)))<=I.first:dk(new Date(y,m,1))<=I.first;
   return `<div class="grid">
-    <div class="card"><h2><button class="icon-btn" data-a="calNav" data-v="-1" aria-label="Mes anterior">${ic('left')}</button><span class="sp" style="text-align:center;color:var(--text);font-size:16px;text-transform:none;letter-spacing:0">${cap(MONTHS[m])} ${y}</span><button class="icon-btn" data-a="calNav" data-v="1" aria-label="Mes siguiente">${ic('right')}</button></h2>
-      <div class="cal">${calendarHtml()}</div>
-      ${calLegend()}
+    <div class="card"><div style="text-align:center;margin-bottom:10px"><span class="seg">${[['week','Semana'],['month','Mes']].map(([v,l])=>`<button class="${ui.calMode===v?'on':''}" data-a="calMode" data-v="${v}">${l}</button>`).join('')}</span></div>
+      <h2><button class="icon-btn" data-a="calNav" data-v="-1" aria-label="Anterior" ${prev?'disabled style="opacity:.3"':''}>${ic('left')}</button><span class="sp" style="text-align:center;color:var(--text);font-size:16px;text-transform:none;letter-spacing:0">${wkM?getRange('week',k).label:cap(MONTHS[m])+' '+y}</span><button class="icon-btn" data-a="calNav" data-v="1" aria-label="Siguiente">${ic('right')}</button></h2>
+      <div class="cal${wkM?' wkv':''}">${calendarHtml()}</div>
     </div>
     <div class="card"><h2>${cap(longDate(k))}<span class="sp"></span>${dayStatus}</h2>
-      <div class="muted small" style="margin-bottom:6px">Programado: <b style="color:var(--text)">${pl?esc(gname(pl)):'Descanso'}</b> · Agua: <b style="color:${(I.water[k]||0)>=goalFor(k)?'var(--wcal)':'var(--text)'}">${fmtL(I.water[k]||0)} / ${fmtL(goalFor(k))}${(I.water[k]||0)>=goalFor(k)?' 💧':''}</b></div>
+      <div class="muted small" style="margin-bottom:6px">Programado: <b style="color:var(--text)">${pl?esc(gname(pl)):'Descanso'}</b></div>
       ${ss.map(w=>workoutItem(w,false)).join('')}
       ${!ss.length&&!plannedFor(k)?'<div class="empty">Sin entrenos este día</div>':''}
       ${k<=t&&plannedFor(k)?`<div style="margin:10px 0 4px">${dayToggle(k)}</div>`:''}
       ${k<=t?`<button class="btn block" style="margin-top:8px" data-a="newWorkout" data-d="${k}">${ic('plus')} ${plannedFor(k)?'Añadir con detalles':'Añadir sesión a este día'}</button>`:''}
-    </div>
-  </div>
-  <div class="grid">
-    <div class="card"><h2>Semana actual</h2>
-      <div class="row between"><div><div class="big">${wc}<span class="muted" style="font-size:20px"> / ${wg}</span></div><div class="muted small">sesiones de la meta semanal</div></div>
-      <div style="text-align:right"><div class="big" style="font-size:26px;color:var(--prog)">${st.days}</div><div class="muted small">entrenos seguidos<br>cumpliendo el plan</div></div></div>
-      <div class="bar ${kzBar('train',!!wg&&wc>=wg)}" style="margin:12px 0 6px"><i style="width:${wg?Math.min(100,wc/wg*100):0}%"></i></div>
-      <div class="muted small">${wc>=wg&&wg?'<span style="color:var(--ok);font-weight:750">✓ Meta semanal cumplida</span>':`Te faltan ${Math.max(0,wg-wc)} sesión(es) esta semana`} · ${st.weeks} semana(s) seguidas con meta cumplida</div>
-      <div class="row" style="margin-top:14px"><button class="btn primary" style="flex:1.4" data-a="newWorkout" data-d="${t}">${ic('plus')} Registrar sesión</button><button class="btn" style="flex:1" data-a="ed" data-v="train">${ic('edit')} Editar plan</button></div>
     </div>
   </div>
   <div class="grid">
@@ -847,12 +846,12 @@ function vWaterBody(){
   const d=ui.waterDate,I=idx(),ml=I.water[d]||0,g=goalFor(d),pct=ml/g,t=today();
   const entries=S.water.filter(w=>w.date===d).sort((a,b)=>a.time<b.time?1:-1);
   const labels=[],vals=[],goals=[];
-  for(let i=6;i>=0;i--){const k=dk(addD(pd(d),-i));labels.push(DAYS[dow(pd(k))]+' '+pd(k).getDate());vals.push(I.water[k]||0);goals.push(goalFor(k))}
+  for(let i=6;i>=0;i--){const k=dk(addD(pd(d),-i));if(k<I.first)continue;labels.push(DAYS[dow(pd(k))]+' '+pd(k).getDate());vals.push(I.water[k]||0);goals.push(goalFor(k))}
   const unit=ui.wUnit||wU();
   return `<div class="grid">
     <div class="card">
       <div class="row between" style="margin-bottom:6px"><span class="muted small" style="font-weight:700">META ${fmtWa(g)}</span><button class="btn sm" data-a="ed" data-v="water">${ic('edit')} Editar</button></div>
-      <div class="row between" style="margin-bottom:10px"><button class="icon-btn" data-a="wDay" data-v="-1" aria-label="Día anterior">${ic('left')}</button><div style="text-align:center"><div style="font-weight:750">${d===t?'Hoy':cap(longDate(d))}</div>${d!==t?'<button class="btn sm" data-a="wToday" style="margin-top:4px">Ir a hoy</button>':`<div class="muted small">${cap(longDate(d))}</div>`}</div><button class="icon-btn" data-a="wDay" data-v="1" ${d>=t?'disabled style="opacity:.3"':''} aria-label="Día siguiente">${ic('right')}</button></div>
+      <div class="row between" style="margin-bottom:10px"><button class="icon-btn" data-a="wDay" data-v="-1" ${d<=I.first?'disabled style="opacity:.3"':''} aria-label="Día anterior">${ic('left')}</button><div style="text-align:center"><div style="font-weight:750">${d===t?'Hoy':cap(longDate(d))}</div>${d!==t?'<button class="btn sm" data-a="wToday" style="margin-top:4px">Ir a hoy</button>':`<div class="muted small">${cap(longDate(d))}</div>`}</div><button class="icon-btn" data-a="wDay" data-v="1" ${d>=t?'disabled style="opacity:.3"':''} aria-label="Día siguiente">${ic('right')}</button></div>
       <div style="display:flex;justify-content:center">${ring(pct,210,18,pct>=1?'var(--ok)':'var(--water)',`<div style="font-size:42px;font-weight:800;letter-spacing:-.02em">${Math.round(pct*100)}%</div><div class="muted small">${fmtWa(ml)} de ${fmtWa(g)}</div>`,'',kzRing('water',pct>=1))}</div>
       <div class="msg" style="text-align:center;margin:14px 0">${waterMsg(ml,g)}</div>
       ${quickBtns(d)}
@@ -868,13 +867,17 @@ function vWaterBody(){
   </div>`;
 }
 
+function setStart(v){S.settings.start=v;const t=today();Object.assign(ui,{sAnchor:t,selDay:t,waterDate:t,mealDate:t,calMonth:[new Date().getFullYear(),new Date().getMonth()]});closeModal();commit();toast('Día de inicio guardado')}
 function getRange(mode,anchor){
-  const a=pd(anchor);let s,e,label;
+  const a=pd(anchor),first=idx().first,now=pd(today());let s,e,label;
   if(mode==='day'){s=e=a;label=cap(longDate(anchor))+' '+a.getFullYear()}
-  else if(mode==='week'){s=sow(a);e=addD(s,6);label=`${s.getDate()} ${MSH[s.getMonth()]} – ${e.getDate()} ${MSH[e.getMonth()]} ${e.getFullYear()}`}
+  else if(mode==='week'){s=sow(a);e=addD(s,6);if(dk(s)<first)s=pd(first);label=`${s.getDate()} ${MSH[s.getMonth()]} – ${e.getDate()} ${MSH[e.getMonth()]} ${e.getFullYear()}`}
   else if(mode==='month'){s=new Date(a.getFullYear(),a.getMonth(),1);e=new Date(a.getFullYear(),a.getMonth()+1,0);label=cap(MONTHS[a.getMonth()])+' '+a.getFullYear()}
   else{s=new Date(a.getFullYear(),0,1);e=new Date(a.getFullYear(),11,31);label=String(a.getFullYear())}
-  return{s,e,label,sk:dk(s),ek:dk(e)};
+  if(KL)label=KL.range(mode,s,e);
+  if(dk(s)<first)s=pd(first);
+  // ve: último día que se dibuja (hoy, si el periodo sigue abierto)
+  return{s,e,ve:e>now&&s<=now?now:e,label,sk:dk(s),ek:dk(e)};
 }
 function shiftAnchor(mode,anchor,dir){const a=pd(anchor);if(mode==='day')return dk(addD(a,dir));if(mode==='week')return dk(addD(a,7*dir));if(mode==='month')return dk(new Date(a.getFullYear(),a.getMonth()+dir,1));return dk(new Date(a.getFullYear()+dir,0,1))}
 function statsFor(mode,anchor){
@@ -888,7 +891,7 @@ function statsFor(mode,anchor){
   for(const w of S.workouts)if(w.date>=R.sk&&w.date<=R.ek){tr.sessions++;tr.vol+=volKg(w);tr.byGroup[w.group]=(tr.byGroup[w.group]||0)+1;tr.trainMin+=num(w.duration)}
   const wg=S.settings.weeklyGoal,nDays=Math.round((R.e-R.s)/864e5)+1;
   let goal;
-  if(mode==='day')goal=plannedFor(R.sk)?1:0;else if(mode==='week')goal=wg;else goal=Math.round(wg*nDays/7);
+  if(mode==='day')goal=plannedFor(R.sk)?1:0;else if(mode==='week')goal=Math.min(wg,nDays);else goal=Math.round(wg*nDays/7);
   let elapsed=0;if(R.sk<=t)elapsed=Math.round((pd(t<R.ek?t:R.ek)-R.s)/864e5)+1;
   const expected=mode==='day'?goal:Math.min(goal,Math.round(wg*elapsed/7));
   return{R,h,tr,goal,expected,current:R.sk<=t&&t<=R.ek};
@@ -896,21 +899,23 @@ function statsFor(mode,anchor){
 function hydroSeries(mode,R){
   const I=idx(),t=today();
   if(mode==='day'){const b=Array(24).fill(0);S.water.filter(w=>w.date===R.sk).forEach(w=>{const hh=parseInt(w.time,10);b[isFinite(hh)?Math.min(23,Math.max(0,hh)):12]+=w.ml});return{labels:b.map((_,i)=>i+'h'),values:b,every:3,fmt:fmtMl,axis:v=>th(v)}}
-  if(mode==='year'){const labels=[],values=[],goals=[],fut=[];for(let mo=0;mo<12;mo++){const s=new Date(R.s.getFullYear(),mo,1),e=new Date(R.s.getFullYear(),mo+1,0);let tot=0,gs=0,n=0;eachDay(s,e,k=>{if(k>t||(I.first&&k<I.first))return;tot+=I.water[k]||0;gs+=goalFor(k);n++});labels.push(cap(MSH[mo]));values.push(n?tot/n:0);goals.push(n?Math.round(gs/n):goalFor(dk(s)));fut.push(dk(s)>t)}return{labels,values,goals,fut}}
+  if(mode==='year'){const labels=[],values=[],goals=[],fut=[];for(let mo=R.s.getMonth();mo<=R.ve.getMonth();mo++){const s=new Date(R.s.getFullYear(),mo,1),e=new Date(R.s.getFullYear(),mo+1,0);let tot=0,gs=0,n=0;eachDay(s,e,k=>{if(k>t||(I.first&&k<I.first))return;tot+=I.water[k]||0;gs+=goalFor(k);n++});labels.push(cap(MSH[mo]));values.push(n?tot/n:0);goals.push(n?Math.round(gs/n):goalFor(dk(s)));fut.push(dk(s)>t)}return{labels,values,goals,fut}}
   const labels=[],values=[],goals=[],fut=[];
-  eachDay(R.s,R.e,(k,d)=>{labels.push(mode==='week'?DAYS[dow(d)]:String(d.getDate()));values.push(I.water[k]||0);goals.push(goalFor(k));fut.push(k>t)});
-  return{labels,values,goals,fut,every:mode==='month'?3:1};
+  eachDay(R.s,R.ve,(k,d)=>{labels.push(mode==='week'?DAYS[dow(d)]:String(d.getDate()));values.push(I.water[k]||0);goals.push(goalFor(k));fut.push(k>t)});
+  return{labels,values,goals,fut,every:labels.length>14?3:1};
 }
 function vSettings(){
   const u=cloud.user,row=(k,ic0,t,sub,extra='')=>`<button class="set-row" data-a="ed" data-v="${k}"><span class="set-ic">${ic0}</span><span class="grow"><b>${t}</b><em>${sub}</em></span>${extra}${ic('right')}</button>`;
   const an=ACCENTS.find(a=>a[0]===accent());
   return `<div class="card set-list">
     ${row('account',ic('user')||'👤','Cuenta',u?esc(u.email||u.displayName||'Sesión iniciada'):(S.settings.name?esc(S.settings.name)+' · sin iniciar sesión':'Nombre e inicio de sesión'))}
+    ${row('lang','🌐','Idioma',LANGS.find(l=>l[0]===LANG)[1])}
     ${row('look','🎨','Apariencia',`Color ${an?an[1].toLowerCase():'personalizado'} · animaciones · unidades`,`<i class="set-sw" style="background:${accent()}"></i>`)}
   </div>
   <div class="card set-list">
     ${row('water',ic('drop'),'Hidratación','Meta diaria, botones rápidos y unidad')}
     ${row('train',ic('dumbbell'),'Entrenamiento','Plan semanal, grupos, colores y rutinas')}
+    ${row('start',ic('flag'),'Día de inicio',cap(shortDate(idx().first)))}
   </div>
   <div class="card set-list">
     ${row('backup','💾','Respaldo','Exportar o importar tus datos')}
@@ -948,7 +953,7 @@ const remCode=id=>{let h=7;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;
 const hasNative=()=>!!(window.AndroidBridge&&AndroidBridge.scheduleReminder);
 function remSchedule(r){
   const ts=remTs(r);
-  if(hasNative()){try{if(r.done||ts<=Date.now())AndroidBridge.cancelReminder(remCode(r.id));else AndroidBridge.scheduleReminder(remCode(r.id),ts,r.title||'Recordatorio',r.note||'Kaizen 改善')}catch(e){}return}
+  if(hasNative()){try{if(r.done||ts<=Date.now())AndroidBridge.cancelReminder(remCode(r.id));else AndroidBridge.scheduleReminder(remCode(r.id),ts,r.title||TR('Recordatorio'),r.note||'Kaizen 改善')}catch(e){}return}
   webRemSchedule();
 }
 function remCancel(r){if(hasNative()){try{AndroidBridge.cancelReminder(remCode(r.id))}catch(e){}}else webRemSchedule()}
@@ -995,13 +1000,13 @@ function alertSync(force){
     for(let i=0;i<3;i++){const k=dk(addD(new Date(),i));['sleep','med'].forEach(ty=>{const c=remCode('al|'+ty+'|'+k);if(alertSig[c]==='x')return;alertSig[c]='x';try{AndroidBridge.cancelReminder(c)}catch(e){}})}
     cands.forEach(a=>{const c=remCode('al|'+a.key),want=alOn(a.type)&&a.active&&a.ts>now,sig=want?a.ts+'|'+a.title+'|'+a.text:'x';
       if(alertSig[c]===sig)return;alertSig[c]=sig;
-      try{if(want)AndroidBridge.scheduleReminder(c,a.ts,a.title,a.text);else AndroidBridge.cancelReminder(c)}catch(e){}});
+      try{if(want)AndroidBridge.scheduleReminder(c,a.ts,TR(a.title),TR(a.text));else AndroidBridge.cancelReminder(c)}catch(e){}});
     return;
   }
   alertT.forEach(clearTimeout);alertT=[];
   cands.filter(a=>alOn(a.type)&&a.ts>now&&a.ts-now<864e5).forEach(a=>alertT.push(setTimeout(()=>{
     const f=alertPlan(a.date).find(x=>x.key===a.key);if(!f||!alOn(f.type)||!f.active)return;
-    if('Notification' in window&&Notification.permission==='granted'){try{new Notification(f.title,{body:f.text,icon:KOI.icon})}catch(e){}}
+    if('Notification' in window&&Notification.permission==='granted'){try{new Notification(TR(f.title),{body:TR(f.text),icon:KOI.icon})}catch(e){}}
     beep(2);toast(f.title);if(ui.view==='recordatorios')rerender();
   },a.ts-now)));
 }
@@ -1020,14 +1025,16 @@ function alertNow(){
   return out;
 }
 
-/* ---- Widgets de la pantalla de inicio (agua y comida) ---- */
+/* ---- Widgets de la pantalla de inicio (estadísticas, agua y comida) ---- */
 var widgetTimer=null;
 const hasWidgets=()=>!!(window.AndroidBridge&&AndroidBridge.updateWidgets);
 function widgetSoon(){clearTimeout(widgetTimer);widgetTimer=setTimeout(widgetPush,600)}
 function widgetPush(){
   if(!hasWidgets()||!S||!S.settings)return;
-  try{const t=today(),I=idx(),mc=mealCount(t),q=S.settings.quick||[];
-    AndroidBridge.updateWidgets(JSON.stringify({date:t,water:I.water[t]||0,goal:goalFor(t),unit:wU(),d:mc.desayuno,a:mc.almuerzo,c:mc.cena,q1:q[0]||250,q2:q[1]||500}))}catch(e){}
+  try{const t=today(),I=idx(),mc=mealCount(t),q=S.settings.quick||[],now=new Date(),wk=[],wp={};
+    eachDay(addD(now,-6),now,k=>{if((I.wk[k]||[]).length)wk.push(k);if(I.water[k])wp[k]=Math.floor(I.water[k]/goalFor(k)*100)});
+    AndroidBridge.updateWidgets(JSON.stringify({date:t,water:I.water[t]||0,goal:goalFor(t),unit:wU(),d:mc.desayuno,a:mc.almuerzo,c:mc.cena,q1:q[0]||250,q2:q[1]||500,
+      wk,wp,accent:S.settings.accent,lang:LANG,start:I.first,streak:streaks().days,plan:S.settings.plan.map(id=>id&&group(id)?1:0).join('')}))}catch(e){}
 }
 /* Lo registrado desde un widget se incorpora a la app */
 function widgetPull(){
@@ -1040,7 +1047,16 @@ function widgetPull(){
     else if(e.t==='m'&&!S.meals.some(m=>m.id===e.id)){S.meals.push({id:e.id,date:e.date,time:e.time,note:''});n++}
     else if(e.t==='k'&&!S.workouts.some(w=>w.id===e.id)){const pl=plannedFor(e.date);S.skips=S.skips.filter(d=>d!==e.date);
       S.workouts.push({id:e.id,date:e.date,group:pl||'libre',exercises:pl?routineOf(pl).map(x=>({...x})):[],unit:S.settings.unit,duration:0,notes:'',quick:true});n++}});
-  if(n){commit();toast(n===1?'1 registro añadido desde el launcher':n+' registros añadidos desde el launcher')}
+  if(n){commit();toast(n===1?'1 registro añadido desde el widget':n+' registros añadidos desde el widget')}
+}
+
+/* El launcher se retiró: sus recordatorios pendientes pasan a Avisos (una sola vez) */
+function launcherRemImport(){
+  let l=null;try{l=JSON.parse(localStorage.getItem('ml_rem_v1'))}catch(e){}
+  if(!Array.isArray(l))return;
+  const add=l.filter(r=>r&&!r.x&&r.t&&!S.reminders.some(x=>x.id===r.id)).map(r=>({id:r.id||uid(),date:/^\d{4}-\d{2}-\d{2}$/.test(r.d)?r.d:today(),time:/^\d{2}:\d{2}$/.test(r.h)?r.h:'',title:String(r.t).slice(0,80),note:'',done:false}));
+  if(add.length){S.reminders.push(...add);commit()}
+  try{localStorage.removeItem('ml_rem_v1')}catch(e){}
 }
 
 /* ---- Deslizar a los lados para cambiar de sección ---- */
@@ -1083,6 +1099,16 @@ const EDITORS={
     return `<h3>${ic('dumbbell')} Entrenamiento</h3>
     <span class="seg tabs3" style="margin:8px 0 10px"><button class="${tab==='plan'?'on':''}" data-a="edTab" data-v="plan">Plan semanal</button><button class="${tab==='grupos'?'on':''}" data-a="edTab" data-v="grupos">Grupos, colores y rutinas</button></span>
     ${tab==='plan'?plan:grp}
+    <button class="btn block" style="margin-top:18px" data-a="closeModal">Listo</button>`},
+  start(){return `<h3>${ic('flag')} Día de inicio</h3>
+    <p class="muted small" style="margin:0 0 12px">Progreso, racha, calendario y widgets cuentan desde este día. Lo anterior no se borra, solo deja de mostrarse.</p>
+    <button class="btn primary block" data-a="startToday">Empezar desde hoy</button>
+    <label class="f">O elige otro día</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="date" id="startIn" max="${today()}" value="${idx().first}"><button class="btn" data-a="startSave">Guardar</button></div>
+    ${S.settings.start?'<button class="btn block" style="margin-top:10px" data-a="startAuto">Usar mi primer registro</button>':''}
+    <button class="btn block" style="margin-top:18px" data-a="closeModal">Listo</button>`},
+  lang(){return `<h3>Idioma</h3>
+    <div class="card set-list" style="margin:8px 0 0">${LANGS.map(([k,n])=>`<button class="set-row" data-a="setLang" data-v="${k}" lang="${k}"><span class="grow"><b>${n}</b></span>${k===LANG?ic('check'):''}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:18px" data-a="closeModal">Listo</button>`},
   look(){const c=accent();
     return `<h3>Apariencia</h3>
@@ -1192,11 +1218,11 @@ function vRem(){
 function vMealsBody(){
   const d=ui.mealDate,t=today(),list=mealsOn(d),c=mealCount(d);
   const labels=[],vals=[];
-  for(let i=6;i>=0;i--){const k=dk(addD(pd(d),-i));labels.push(DAYS[dow(pd(k))]);vals.push((idx().meals[k]||[]).length)}
+  for(let i=6;i>=0;i--){const k=dk(addD(pd(d),-i));if(k<idx().first)continue;labels.push(DAYS[dow(pd(k))]);vals.push((idx().meals[k]||[]).length)}
   let lastAx=null;const axInt=v=>{const r=String(Math.round(v));if(r===lastAx)return '';lastAx=r;return r};
   return `<div class="grid">
     <div class="card">
-      <div class="row between" style="margin-bottom:12px"><button class="icon-btn" data-a="mealDay" data-v="-1" aria-label="Día anterior">${ic('left')}</button><div style="text-align:center"><div style="font-weight:750">${d===t?'Hoy':cap(longDate(d))}</div>${d!==t?'<button class="btn sm" data-a="mealToday" style="margin-top:4px">Ir a hoy</button>':`<div class="muted small">${cap(longDate(d))}</div>`}</div><button class="icon-btn" data-a="mealDay" data-v="1" ${d>=t?'disabled style="opacity:.3"':''} aria-label="Día siguiente">${ic('right')}</button></div>
+      <div class="row between" style="margin-bottom:12px"><button class="icon-btn" data-a="mealDay" data-v="-1" ${d<=idx().first?'disabled style="opacity:.3"':''} aria-label="Día anterior">${ic('left')}</button><div style="text-align:center"><div style="font-weight:750">${d===t?'Hoy':cap(longDate(d))}</div>${d!==t?'<button class="btn sm" data-a="mealToday" style="margin-top:4px">Ir a hoy</button>':`<div class="muted small">${cap(longDate(d))}</div>`}</div><button class="icon-btn" data-a="mealDay" data-v="1" ${d>=t?'disabled style="opacity:.3"':''} aria-label="Día siguiente">${ic('right')}</button></div>
       <div style="text-align:center"><div class="big" style="font-size:44px;color:${c.n?'var(--prog)':'var(--muted)'}">${c.n}</div><div class="muted small">${c.n===1?'comida registrada':'comidas registradas'} este día</div></div>
       <div class="slots">
         ${SLOTS.map(s=>`<div class="kpi"><span>${s.l}</span><b style="color:${c[s.k]?'var(--ok)':'var(--muted)'}">${c[s.k]}</b><em>${s.hs}</em><button class="btn sm block" style="margin-top:10px;padding:0 4px" data-a="mealAdd" data-v="${s.k}" aria-label="Añadir ${s.l}">${ic('plus')}</button></div>`).join('')}
@@ -1272,21 +1298,16 @@ function openWaterEdit(id){
 function openBody(id){
   const b=id?S.body.find(x=>x.id===id):null,u=S.settings.unit,last=bodySorted().slice(-1)[0];
   const v=b?toU(b.kg):last?toU(last.kg):'';
-  modal(`<h3>${b?'Editar':'Registrar'} peso corporal</h3>
+  modal(`<h3>${b?'Editar medidas':'Mis medidas'}</h3>
     <label class="f">Fecha</label><input type="date" id="bDate" value="${b?b.date:today()}" max="${today()}">
     <label class="f">Peso</label><div class="row" style="flex-wrap:nowrap"><input type="number" inputmode="decimal" step="0.1" id="bKg" value="${v===''?'':(+v).toFixed(1)}" autofocus><span class="seg" id="bUnit"><button type="button" class="${u==='kg'?'on':''}" data-a="pickBUnit" data-v="kg">kg</button><button type="button" class="${u==='lb'?'on':''}" data-a="pickBUnit" data-v="lb">lb</button></span></div>
+    <div class="row" style="flex-wrap:nowrap;gap:10px"><div style="flex:1"><label class="f">Estatura (cm)</label><input type="number" inputmode="decimal" step="any" id="bCm" value="${S.settings.height||''}" placeholder="Ej. 175"></div><div style="flex:1"><label class="f">Grasa corporal (%)</label><input type="number" inputmode="decimal" step="0.1" id="bFat" value="${b?b.fat||'':''}" placeholder="Opcional"></div></div>
     <div class="muted small" style="margin-top:6px">Consejo: pésate siempre a la misma hora, por ejemplo en la mañana.</div>
     <div class="row" style="margin-top:16px">${b?`<button type="button" class="btn danger" data-a="delBody" data-id="${b.id}">${ic('trash')}</button>`:''}<button type="button" class="btn" style="flex:1" data-a="closeModal">Cancelar</button><button type="button" class="btn primary" style="flex:2" data-a="saveBody" data-id="${b?b.id:''}">Guardar</button></div>`);
 }
-function openHeight(){
-  const h=S.settings.height;
-  modal(`<h3>Tu altura</h3><label class="f">Altura en centímetros</label><input type="number" inputmode="decimal" step="any" id="hIn" value="${h||''}" placeholder="Ej. 175" autofocus>
-    <div class="muted small" style="margin-top:6px">También puedes escribirla en metros (ej. 1.75). Se usa para calcular tu IMC.</div>
-    <div class="row" style="margin-top:16px"><button type="button" class="btn" style="flex:1" data-a="closeModal">Cancelar</button><button type="button" class="btn primary" style="flex:2" data-a="saveHeight">Guardar</button></div>`);
-}
 function openBodyHist(){
   const L=bodySorted().reverse();
-  modal(`<h3>Historial de peso</h3>${L.map((b,i)=>{const prev=L[i+1],d=prev?b.kg-prev.kg:0;return `<div class="li"><div class="grow"><div class="t">${fmtW(b.kg)} ${prev&&Math.abs(d)>=.05?`<span class="small" style="color:var(--muted)">(${d>0?'+':'−'}${toU(Math.abs(d)).toFixed(1)})</span>`:''}</div><div class="muted small">${cap(longDate(b.date))} ${pd(b.date).getFullYear()}</div></div><button class="icon-btn" data-a="editBody" data-id="${b.id}" aria-label="Editar">${ic('edit')}</button><button class="icon-btn" data-a="delBody" data-id="${b.id}" aria-label="Eliminar">${ic('trash')}</button></div>`}).join('')}<button class="btn block" style="margin-top:14px" data-a="closeModal">Cerrar</button>`);
+  modal(`<h3>Historial de medidas</h3>${L.map((b,i)=>{const prev=L[i+1],d=prev?b.kg-prev.kg:0;return `<div class="li"><div class="grow"><div class="t">${fmtW(b.kg)} ${prev&&Math.abs(d)>=.05?`<span class="small" style="color:var(--muted)">(${d>0?'+':'−'}${toU(Math.abs(d)).toFixed(1)})</span>`:''}${b.fat?` <span class="small muted">· ${b.fat.toFixed(1)}% grasa</span>`:''}</div><div class="muted small">${cap(longDate(b.date))} ${pd(b.date).getFullYear()}</div></div><button class="icon-btn" data-a="editBody" data-id="${b.id}" aria-label="Editar">${ic('edit')}</button><button class="icon-btn" data-a="delBody" data-id="${b.id}" aria-label="Eliminar">${ic('trash')}</button></div>`}).join('')}<button class="btn block" style="margin-top:14px" data-a="closeModal">Cerrar</button>`);
 }
 
 /* ============ Respaldo ============ */
@@ -1635,7 +1656,7 @@ function obFinish(){
   S.settings.goalLog=[{from:'2000-01-01',ml:d.water}];
   let cm=num(d.cm);if(cm>0&&cm<3)cm*=100;if(cm>=50&&cm<=260)S.settings.height=Math.round(cm*10)/10;
   const v=num(d.kg),kg=d.unit==='lb'?v*LB:v;if(kg>=20&&kg<=400)S.body.push({id:uid(),date:today(),kg:Math.round(kg*100)/100});
-  S.settings.onboarded=true;commit();
+  S.settings.onboarded=true;if(!S.workouts.length&&!S.water.length&&!S.meals.length)S.settings.start=today();commit();
   const el=$('#onb');if(el){el.classList.add('out');setTimeout(()=>el.remove(),350)}
   toast(d.name?`¡Listo, ${d.name}! A mejorar cada día`:'¡Listo! A mejorar cada día');
 }
@@ -1762,7 +1783,8 @@ const A={
     closeModal();kzFx('train:goal');commit();toast(id?'Sesión actualizada':'Sesión guardada 💪');
   },
   selDay:t=>{ui.selDay=t.dataset.d;rerender()},
-  calNav:t=>{let[y,m]=ui.calMonth;m+= +t.dataset.v;if(m<0){m=11;y--}if(m>11){m=0;y++}ui.calMonth=[y,m];rerender()},
+  calNav:t=>{if(ui.calMode==='week'){const n=dk(addD(pd(ui.selDay),7*t.dataset.v)),f=idx().first;ui.selDay=n<f?f:n;rerender();return}
+    let[y,m]=ui.calMonth;m+= +t.dataset.v;if(m<0){m=11;y--}if(m>11){m=0;y++}ui.calMonth=[y,m];rerender()},
   wgoal:t=>{S.settings.weeklyGoal=Math.max(0,Math.min(14,S.settings.weeklyGoal+ +t.dataset.v));save();rerender()},
   addGroup:()=>{const id='g'+uid();const pal=['#b91c1c','#fca5a5','#d4d4d4','#ef4444','#525252','#ff4d6d'];S.settings.groups.push({id,name:'Nuevo grupo',color:pal[S.settings.groups.length%pal.length]});save();rerender();setTimeout(()=>{const i=$(`[data-c=grpName][data-id="${id}"]`);if(i){i.focus();i.select()}},30)},
   delGroup:t=>{const id=t.dataset.id;if(S.settings.groups.length<=1){toast('Debe quedar al menos un grupo');return}const used=S.workouts.filter(w=>w.group===id).length;confirmBox(`Eliminar el grupo “${esc(gname(id))}”.${used?` Sus ${used} sesión(es) se conservan como “Otros”.`:''}`,'Eliminar',()=>{S.settings.groups=S.settings.groups.filter(g=>g.id!==id);S.settings.plan=S.settings.plan.map(p=>p===id?null:p);commit()})},
@@ -1779,14 +1801,17 @@ const A={
   newBody:()=>openBody(null),
   editBody:t=>openBody(t.dataset.id),
   bodyHist:()=>openBodyHist(),
-  editHeight:()=>openHeight(),
   pickBUnit:t=>{const i=$('#bKg'),from=$('#bUnit button.on')?.dataset.v,to=t.dataset.v;if(from!==to&&i.value){const v=num(i.value);i.value=(to==='lb'?v/LB:v*LB).toFixed(1)}$$('#bUnit button').forEach(c=>c.classList.toggle('on',c===t))},
   saveBody:t=>{const id=t.dataset.id,date=$('#bDate').value,v=num($('#bKg').value),u=$('#bUnit button.on')?.dataset.v||'kg',kg=Math.round((u==='lb'?v*LB:v)*100)/100;
-    if(!date||date>today()){toast('Elige una fecha válida');return}if(kg<20||kg>400){toast('Escribe un peso válido');return}
-    if(id){const b=S.body.find(x=>x.id===id);if(b){b.date=date;b.kg=kg}}else{const same=S.body.find(x=>x.date===date);if(same)same.kg=kg;else S.body.push({id:uid(),date,kg})}
-    closeModal();commit();toast('Peso guardado: '+fmtW(kg))},
+    if(!date||date>today()){toast('Elige una fecha válida');return}
+    if(kg<20||kg>400){toast('Escribe un peso válido');return}
+    const ft=$('#bFat').value.trim(),fat=ft?Math.round(num(ft)*10)/10:null;if(ft&&(fat<2||fat>70)){toast('La grasa debe estar entre 2 y 70 %');return}
+    const ht=$('#bCm').value.trim();let cm=num(ht);if(cm>0&&cm<3)cm*=100;if(ht&&(cm<50||cm>260)){toast('Escribe una altura válida en cm');return}
+    if(ht)S.settings.height=Math.round(cm*10)/10;
+    const b=S.body.find(x=>id?x.id===id:x.date===date);
+    if(b){b.date=date;b.kg=kg;if(id||ft)b.fat=fat}else S.body.push({id:uid(),date,kg,fat});
+    closeModal();commit();toast('Medidas guardadas')},
   delBody:t=>{const id=t.dataset.id,b=S.body.find(x=>x.id===id);if(!b)return;confirmBox(`Eliminar el registro de ${fmtW(b.kg)} del ${shortDate(b.date)}.`,'Eliminar',()=>{S.body=S.body.filter(x=>x.id!==id);commit();toast('Registro eliminado')})},
-  saveHeight:()=>{let v=num($('#hIn').value);if(v>0&&v<3)v*=100;if(v<50||v>260){toast('Escribe una altura válida en cm');return}S.settings.height=Math.round(v*10)/10;closeModal();commit();toast('Altura guardada: '+fmtH(S.settings.height))},
   saveName:()=>{S.settings.name=$('#nameIn').value.trim().slice(0,40);commit();toast(S.settings.name?'Hola, '+S.settings.name:'Nombre borrado')},
   cfgPaste:()=>openCfgPaste(),
   saveCfg:()=>{const txt=$('#cfgTxt').value,o={};txt.replace(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g,(m,k,v)=>{o[k]=v});const g=$('#cfgGid').value.trim();if(g)o.googleWebClientId=g;
@@ -1897,6 +1922,11 @@ const A={
   doCopy:()=>{const ta=$('#bkTxt');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok&&navigator.clipboard)navigator.clipboard.writeText(ta.value).then(()=>toast('Copiado'),()=>toast('Selecciona y copia manualmente'));else toast(ok?'Copiado al portapapeles':'Selecciona y copia manualmente')},
   pasteImport:()=>modal(`<h3>Importar desde texto</h3><p class="muted small">Pega aquí el contenido de tu respaldo.</p><textarea id="pasteTxt" rows="8" style="font-family:monospace;font-size:12px" autofocus></textarea><div class="row" style="margin-top:12px"><button class="btn" style="flex:1" data-a="closeModal">Cancelar</button><button class="btn primary" style="flex:1" data-a="doPaste">Importar</button></div>`),
   doPaste:()=>{const v=$('#pasteTxt').value;closeModal();importText(v)},
+  startToday:()=>setStart(today()),
+  startAuto:()=>setStart(null),
+  startSave:()=>{const v=$('#startIn').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v>today()){toast('Elige una fecha válida');return}setStart(v)},
+  calMode:t=>{ui.calMode=t.dataset.v;try{localStorage.setItem('kz.cal',ui.calMode)}catch(e){}const d=pd(ui.selDay);ui.calMonth=[d.getFullYear(),d.getMonth()];rerender()},
+  setLang:t=>{const v=t.dataset.v;if(v===LANG){closeModal();return}try{localStorage.setItem('kz.lang',v)}catch(e){}location.reload()},
   demo:()=>confirmBox('Se reemplazarán tus registros actuales por datos de prueba (tus ajustes se conservan).','Cargar',()=>{demoData();commit();toast('Datos de prueba cargados')},false),
   resetData:()=>confirmBox('Se borrarán todos tus registros: entrenos, cardio, agua, comidas, peso, sueño, meditación, estudio y recordatorios. Tus ajustes se conservan.','Borrar',()=>{S.reminders.forEach(remCancel);for(const k of['workouts','mobility','water','body','meals','cardio','sleep','meditation','reminders','skips','study'])S[k]=[];commit();toast('Registros borrados')}),
   resetAll:()=>confirmBox('Se borrarán todos los registros y ajustes (meta, plan, grupos, botones).','Restablecer',()=>{S.reminders.forEach(remCancel);S=defaultState();applyTheme();commit();toast('App restablecida')})
@@ -1927,6 +1957,7 @@ applyTheme();
 koiBgSync();
 $('#gearBtn').innerHTML=ic('gear');
 route();
+try{launcherRemImport()}catch(e){}
 try{remSyncAll()}catch(e){}
 try{lastNotif=notifState()}catch(e){}
 try{widgetPull();widgetPush()}catch(e){}
