@@ -171,6 +171,7 @@ final class WidgetData {
     static void setFromApp(Context c, String json) {
         try {
             JSONObject o = new JSONObject(json);
+            String look = prefs(c).getString("lang", "") + prefs(c).getString("accent", "");
             String date = o.optString("date", today());
             int water = o.optInt("water", 0);
             int md = o.optInt("d", 0), ma = o.optInt("a", 0), mc = o.optInt("c", 0);
@@ -203,6 +204,8 @@ final class WidgetData {
                     .putString("plan", o.optString("plan", "0000000"))
                     .putString("sdate", date)
                     .apply();
+            // Idioma o color nuevos: el widget de tiempo de uso también se redibuja
+            if (!look.equals(o.optString("lang", "es") + o.optString("accent", "#dc2626"))) UsageWidget.refresh(c);
         } catch (Exception ignored) {
         }
         updateAll(c);

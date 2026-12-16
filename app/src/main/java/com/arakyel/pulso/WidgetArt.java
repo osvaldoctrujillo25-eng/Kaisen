@@ -67,8 +67,8 @@ final class WidgetArt {
                            int[] pct, boolean[] trained, String[] letters) {
         header("KAIZEN", t("RACHA") + " " + streak);
         float room = h - 2 * PAD - HEAD;
-        float week = room >= 108 ? Math.max(42, Math.min(70, room * .36f)) : 0;
-        float ring = Math.min(Math.min(120, w * .37f), room - (week > 0 ? week + 10 : 0));
+        float week = room >= 108 ? Math.max(42, Math.min(96, room * .4f)) : 0;
+        float ring = Math.min(Math.min(120, w * .34f), room - (week > 0 ? week + 10 : 0));
         float top = PAD + HEAD + (room - week - (week > 0 ? 10 : 0) - ring) / 2;
 
         float[] f = {water, meals / 3f, done ? 1 : 0};
@@ -77,8 +77,13 @@ final class WidgetArt {
 
         String[] name = {t("Agua"), t("Comidas"), t("Entreno")};
         String[] val = {waterText, meals + " / 3", t(done ? "Hecho" : "Pendiente")};
-        float x = PAD + ring + 22, right = w - PAD, row = Math.min(30, ring / 3), y = cy - row * 1.5f;
+        float x = PAD + ring + 16, right = w - PAD, row = Math.min(30, ring / 3), y = cy - row * 1.5f;
         float size = Math.min(15, row * .6f);
+        // El nombre y su valor nunca se montan: si la fila más larga no cabe, baja el tamaño de las tres
+        for (int i = 0; i < 3; i++) {
+            float need = width(name[i], SANS, size) + width(val[i], BOLD, size * 1.07f), room2 = right - x - 16 - 10;
+            if (need > room2) size *= room2 / need;
+        }
         for (int i = 0; i < 3; i++) {
             float mid = y + row * (i + .5f);
             fill(tone(f[i]));
@@ -120,7 +125,9 @@ final class WidgetArt {
         float week = room >= 118 ? Math.max(38, Math.min(56, room * .28f)) : 0;
         int rows = Math.min(u.names.length, Math.min(4, (int) ((room - total - week) / 20)));
         float row = rows > 0 ? Math.min(26, (room - total - week - (week > 0 ? 6 : 0)) / rows) : 0;
-        text(dur(c, u.days[6]), PAD - 1, PAD + HEAD + 27, 32, FG, Paint.Align.LEFT);
+        String sum = dur(c, u.days[6]);
+        float big = Math.min(32, 32 * (w - 2 * PAD) / width(sum, BOLD, 32));
+        text(sum, PAD - 1, PAD + HEAD + 27, big, FG, Paint.Align.LEFT);
 
         float y = PAD + HEAD + total, bx = PAD + (w - 2 * PAD) * .31f, br = w - PAD - 54;
         for (int i = 0; i < rows; i++) {
@@ -185,6 +192,12 @@ final class WidgetArt {
         p.setLetterSpacing(.06f);
         text(right, w - PAD, PAD + 10, 12, FG, Paint.Align.RIGHT);
         p.setLetterSpacing(0);
+    }
+
+    private float width(String s, Typeface f, float size) {
+        p.setTypeface(f);
+        p.setTextSize(size);
+        return p.measureText(s);
     }
 
     private String fit(String s, float max, float size) {

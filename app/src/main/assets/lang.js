@@ -594,6 +594,17 @@ Editar medidas | Edit measurements | Изменить данные | 编辑数�
 Historial de medidas | Measurement history | История данных | 数据历史
 Medidas guardadas | Measurements saved | Данные сохранены | 数据已保存
 La grasa debe estar entre 2 y 70 % | Body fat must be between 2 and 70 % | Жир должен быть от 2 до 70 % | 体脂率须在 2 到 70 % 之间
+Racha {n} | Streak {} | Серия {} | 连续 {}
+Entreno | Workout | Тренировка | 训练
+Comida | Food | Еда | 饮食
+Registro | Log | Записи | 记录
+Otra cantidad | Other amount | Другое количество | 其他数量
+Cambiar meta | Change goal | Изменить цель | 更改目标
+de {n} L | of {} L | из {} л | / {} 升
+de {n} ml | of {} ml | из {} мл | / {} 毫升
+Sin sesiones todavía | No sessions yet | Пока нет тренировок | 还没有训练
+Todo al día | All caught up | Всё сделано | 一切就绪
+Plan de entreno | Training plan | План тренировок | 训练计划
 `;
 var exact=new Map(),pats=[];
 DATA.trim().split('\n').forEach(function(l){
