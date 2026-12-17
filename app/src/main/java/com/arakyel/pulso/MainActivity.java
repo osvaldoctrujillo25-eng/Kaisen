@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -39,6 +40,7 @@ import org.json.JSONObject;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Contenedor de la app web Kaizen (改善) (app/src/main/assets/index.html).
@@ -55,6 +57,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingExport;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -117,6 +121,12 @@ public class MainActivity extends Activity {
         });
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+
+        // Voz para Kaizen Idiomas (el WebView no trae speechSynthesis).
+        try {
+            tts = new TextToSpeech(getApplicationContext(), st -> ttsReady = (st == TextToSpeech.SUCCESS));
+        } catch (Exception ignored) {
+        }
 
         ReminderReceiver.ensureChannel(this);
         ReminderStore.rescheduleAll(this);
@@ -192,6 +202,32 @@ public class MainActivity extends Activity {
                     notifyPermission(true);
                 }
             });
+        }
+
+        /** Habla un texto con la voz de Android. Devuelve false si no hay voz para ese idioma. */
+        @JavascriptInterface
+        public boolean ttsSpeak(String text, String lang, float rate, boolean queue) {
+            if (tts == null || !ttsReady || text == null) return false;
+            try {
+                Locale loc = Locale.forLanguageTag(lang);
+                if (tts.isLanguageAvailable(loc) < TextToSpeech.LANG_AVAILABLE) return false;
+                tts.setLanguage(loc);
+                tts.setSpeechRate(Math.max(0.3f, Math.min(rate, 2f)));
+                return tts.speak(text, queue ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH,
+                        null, "kz" + System.nanoTime()) == TextToSpeech.SUCCESS;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String ttsInfo(String lang) {
+            if (tts == null) return "sin motor de voz";
+            if (!ttsReady) return "cargando voz…";
+            int r = tts.isLanguageAvailable(Locale.forLanguageTag(lang));
+            if (r >= TextToSpeech.LANG_AVAILABLE) return "voz de Android instalada";
+            if (r == TextToSpeech.LANG_MISSING_DATA) return "falta descargar la voz (usa voz de Google en línea)";
+            return "sin voz para este idioma (usa voz de Google en línea)";
         }
 
         @JavascriptInterface
@@ -376,6 +412,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tts != null) {
+            try { tts.shutdown(); } catch (Exception ignored) { }
+            tts = null;
+        }
         if (web != null) {
             web.destroy();
             web = null;

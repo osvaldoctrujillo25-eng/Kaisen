@@ -347,6 +347,7 @@ label.f{font-weight:500;letter-spacing:.1em;font-size:11px}
   <div class="main-wrap">
     <header class="topbar">
       <h1 id="vtitle">Kaizen</h1>
+      <a class="icon-btn" href="idiomas.html" id="langBtn" aria-label="Idiomas" style="font:700 17px/1 serif">文</a>
       <a class="icon-btn" href="#recordatorios" id="bellBtn" aria-label="Avisos"></a>
       <a class="icon-btn gear" href="#ajustes" aria-label="Ajustes" id="gearBtn"></a>
     </header>
@@ -1618,6 +1619,8 @@ function koiAdd(sc){KSC.add(sc);if(!kRun){kRun=true;requestAnimationFrame(koiLoo
 /* ============ Portada y bienvenida ============ */
 const SEAL=(h,extra='')=>`<img src="${KOI.icon}" alt="改善 Kaizen" width="${h}" height="${h}" style="border-radius:22%;display:block;flex-shrink:0" ${extra}>`;
 function showSplash(done){
+  // al volver de Idiomas no se repite la portada
+  try{if(sessionStorage.getItem('kz.sp')==='1'){done&&done();return}sessionStorage.setItem('kz.sp','1')}catch(e){}
   const el=document.createElement('div');el.id='splash';const anim=koiOn();
   if(anim)el.className='anim';
   const petals=anim?Array.from({length:7},()=>{const l=Math.random()*100,d=(Math.random()*1.8).toFixed(2),t=(3+Math.random()*2.5).toFixed(2),x=Math.round(Math.random()*120-60),sz=(8+Math.random()*7).toFixed(1);return `<i class="petal" style="left:${l}%;width:${sz}px;height:${(sz*.72).toFixed(1)}px;animation-delay:${d}s;animation-duration:${t}s;--dx:${x}px"></i>`}).join(''):'';
